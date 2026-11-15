@@ -1,0 +1,9 @@
+node_modules
+.pnpm-store
+.next
+pnpm-lock.yaml
+test-results
+playwright-report
+coverage
+**/AGENTS.md
+**/next-env.d.ts

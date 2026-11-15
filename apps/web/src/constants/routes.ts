@@ -1,0 +1,21 @@
+export const routes = {
+  home: "/",
+  events: "/events",
+  venues: "/venues",
+  login: "/login",
+  register: "/register",
+  recovery: "/forgot-password",
+  profile: "/profile",
+  tickets: "/my-tickets",
+  orders: "/orders",
+  dashboard: "/organizer/dashboard",
+  organizerEvents: "/organizer/events",
+  organizerVenues: "/organizer/venues",
+  analytics: "/organizer/analytics",
+  event: (id: string) => `/events/${encodeURIComponent(id)}`,
+  checkout: (id: string) => `/checkout/${encodeURIComponent(id)}`,
+  confirmation: (id: string) =>
+    `/orders/${encodeURIComponent(id)}/confirmation`,
+  editEvent: (id: string) => `/organizer/events/${encodeURIComponent(id)}/edit`,
+  createEvent: "/organizer/events/new",
+} as const;
