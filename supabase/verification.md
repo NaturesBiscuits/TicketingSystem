@@ -42,16 +42,16 @@ These are one local observation, not a latency guarantee, before/after optimizat
 
 Run on a fresh **local** stack: Supabase CLI 3.1.0, PostgreSQL 17, Realtime enabled, Docker 29.9.3. Hosted state was not changed.
 
-| Check                                                                                 | Result                                               |
-| ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| All 10 migrations plus seed applied to a fresh local database                         | Passed                                               |
-| pgTAP: Phase 1 suite plus `tests/booking_test.sql`                                    | **181 assertions passed** (94 Phase 1, 87 booking)   |
-| `db lint --level warning`                                                             | Passed; no issues (3 warnings found and fixed first) |
-| `pnpm typecheck`                                                                      | Passed                                               |
-| Vitest (mappers, error codes, test cards, lobby estimate, decline-and-retry checkout) | **15 files, 75 tests passed**                        |
-| `pnpm build` with `NEXT_PUBLIC_DATA_SOURCE=supabase`                                  | Passed                                               |
-| Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                               |
-| Hosted deployment                                                                     | **Not done yet**                                     |
+| Check                                                                                 | Result                                                                                                                                                                                                         |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| All 10 migrations plus seed applied to a fresh local database                         | Passed                                                                                                                                                                                                         |
+| pgTAP: Phase 1 suite plus `tests/booking_test.sql`                                    | **181 assertions passed** (94 Phase 1, 87 booking)                                                                                                                                                             |
+| `db lint --level warning`                                                             | Passed; no issues (3 warnings found and fixed first)                                                                                                                                                           |
+| `pnpm typecheck`                                                                      | Passed                                                                                                                                                                                                         |
+| Vitest (mappers, error codes, test cards, lobby estimate, decline-and-retry checkout) | **15 files, 75 tests passed**                                                                                                                                                                                  |
+| `pnpm build` with `NEXT_PUBLIC_DATA_SOURCE=supabase`                                  | Passed                                                                                                                                                                                                         |
+| Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                                                                                                                                                                                         |
+| Hosted deployment                                                                     | Done: all 11 migrations applied and recorded; demo catalogue loaded (12 events, 3 venues, 190 seats, 760 inventory rows); RLS on every table; Supabase security advisor shows only the intentional public RPCs |
 
 Follow-up, same day: added the wishlist migration and `demo-catalog.sql`. Locally:
 
