@@ -12,6 +12,7 @@ import {
   ticketsService,
   venuesService,
   waitingRoomService,
+  wishlistService,
 } from "@/services";
 import type { EventFilters, EventSeat } from "@/types/domain";
 
@@ -24,6 +25,7 @@ export const keys = {
   venues: ["venues"] as const,
   organizerVenues: ["organizer", "venues"] as const,
   waitingRoom: (id: string) => ["waiting-room", id] as const,
+  wishlist: ["wishlist"] as const,
   tickets: ["tickets"] as const,
   orders: ["orders"] as const,
   organizer: ["organizer"] as const,
@@ -55,6 +57,12 @@ export const useWaitingRoom = (eventId: string, enabled = true) =>
     refetchInterval: (query) =>
       query.state.data?.status === "WAITING" ? 4000 : 15000,
     refetchOnWindowFocus: true,
+  });
+export const useWishlist = (enabled = true) =>
+  useQuery({
+    queryKey: keys.wishlist,
+    queryFn: () => wishlistService.getWishlist(),
+    enabled,
   });
 export const useUser = () =>
   useQuery({ queryKey: keys.user, queryFn: () => authService.getUser() });

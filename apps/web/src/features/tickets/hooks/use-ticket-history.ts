@@ -2,8 +2,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { keys } from "@/hooks/queries";
 import { eventsService, ticketsService } from "@/services";
-export function useTicketHistory() {
+export function useTicketHistory(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: [...keys.tickets, "history"],
     queryFn: async () => {
       const tickets = await ticketsService.getUserTickets();

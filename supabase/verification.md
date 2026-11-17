@@ -53,6 +53,13 @@ Run on a fresh **local** stack: Supabase CLI 3.1.0, PostgreSQL 17, Realtime enab
 | Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                               |
 | Hosted deployment                                                                     | **Not done yet**                                     |
 
+Follow-up, same day: added the wishlist migration and `demo-catalog.sql`. Locally:
+
+- pgTAP now reports **191 assertions passed** across 3 files, including `tests/wishlist_test.sql`.
+- The lint is clean.
+- The catalogue loads 12 published events, 3 venues, 190 seats and 760 inventory rows, and a second run is a no-op.
+- Vitest: **18 files, 82 tests passed**.
+
 The first test run found two bugs in the **tests**, not in the migrations: a `numeric` vs `bigint` comparison, and an expected value computed under a role that RLS (correctly) blocks from fans' rows. Both were fixed, and the full suite passed on a fresh rebuild.
 
 ### Concurrency: `scripts/concurrency-test.mjs`

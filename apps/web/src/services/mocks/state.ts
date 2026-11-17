@@ -20,6 +20,8 @@ export interface MockState {
   orders: Order[];
   tickets: Ticket[];
   user: User | null;
+  /** Added after v1; absent in older saved demo state. */
+  wishlist?: { eventId: string; savedAt: string }[];
 }
 function initialState(): MockState {
   const past = events.find((e) => e.id === "last-summer")!;

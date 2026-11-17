@@ -13,6 +13,7 @@ import type {
   Venue,
   VenueInput,
   WaitingRoomState,
+  WishlistItem,
 } from "@/types/domain";
 
 export interface EventsService {
@@ -39,6 +40,13 @@ export interface ReservationsService {
     requestKey: string,
     payment?: PaymentMethod,
   ): Promise<Order>;
+}
+export interface WishlistService {
+  /** Newest first. Requires a signed-in fan. */
+  getWishlist(): Promise<WishlistItem[]>;
+  /** Saving twice is a no-op. */
+  add(eventId: string): Promise<void>;
+  remove(eventId: string): Promise<void>;
 }
 export interface WaitingRoomService {
   getStatus(eventId: string): Promise<WaitingRoomState>;

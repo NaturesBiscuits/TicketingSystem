@@ -134,6 +134,7 @@ Five more migrations turn the schema into a working box office. Every multi-row 
 | `20261118090200_reservations_holds.sql`         | `reservations`, `reservation_items`, hold columns on `event_seats`, `reserve_seats`, `cancel_reservation`, `get_event_seat_map`                                                                      |
 | `20261118090300_payments_orders_tickets.sql`    | `payments`, `orders`, `tickets`, `start_payment` (fans), `complete_payment` (server-only webhook)                                                                                                    |
 | `20261118090400_realtime_cleanup_analytics.sql` | Seat-change broadcasts, a cleanup job every minute (`pg_cron`), `organizer_analytics`                                                                                                                |
+| `20261118100000_wishlists.sql`                  | `wishlist_items`: fans save events. Private per fan (RLS); the owner always comes from the session; only visible events can be saved                                                                 |
 
 ### How a seat is sold exactly once
 
@@ -186,7 +187,7 @@ The baseline migration now drops the legacy signup trigger, which would conflict
 
 1. `pnpm dlx supabase@3.1.0 login`, then `pnpm dlx supabase@3.1.0 link --project-ref <your-ref>`.
 2. `pnpm dlx supabase@3.1.0 db push --dry-run` and review the list, then run `db push`.
-3. Don't push `seed.sql` to the hosted project. Create venues and events through the organizer screens.
+3. Don't push `seed.sql` to the hosted project; it contains local-only fixture fans. For a catalogue to show, load `demo-catalog.sql` instead: `pnpm dlx supabase@3.1.0 db query --remote --file supabase/demo-catalog.sql`. It adds the app's 3 fictional venues and 12 upcoming events, with _After Hours_ using the waiting room (2 shoppers, 10 minutes each). It is owned by a "Demo Box Office" organizer that can't sign in, creates no fans, tickets or credentials, and running it twice changes nothing. You can also create your own events through the organizer screens.
 4. Set `NEXT_PUBLIC_DATA_SOURCE=supabase` and the hosted `SUPABASE_SECRET_KEY` (server-only) in the deployment environment.
 
 Never share a service-role key, database password, or access token in chat.

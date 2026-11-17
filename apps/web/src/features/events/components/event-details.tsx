@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { EventPoster } from "./event-poster";
 import { SeatSelection } from "@/features/seating/components/seat-selection";
 import { MockControls } from "@/features/reservations/components/mock-controls";
+import { WishlistButton } from "@/features/wishlist/components/wishlist-button";
 export function EventDetails({
   eventId,
   cancelled = false,
@@ -49,6 +50,7 @@ export function EventDetails({
           <Badge>{e.category}</Badge>
           <h1>{e.title}</h1>
           <p className="lede">{e.subtitle}</p>
+          <WishlistButton eventId={e.id} eventTitle={e.title} variant="full" />
           <div className="event-facts">
             <p>
               <CalendarDays size={20} />

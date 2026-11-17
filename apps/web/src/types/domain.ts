@@ -118,6 +118,12 @@ export interface Order {
   ticketIds: string[];
   requestKey: string;
 }
+/** An event a fan saved for later. */
+export interface WishlistItem {
+  eventId: string;
+  savedAt: string;
+  event: EventListing;
+}
 /** Simulated card used at checkout. Only the last four digits are kept. */
 export interface PaymentMethod {
   cardNumber: string;
