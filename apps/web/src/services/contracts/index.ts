@@ -9,7 +9,6 @@ import type {
   Reservation,
   Ticket,
   User,
-  UserRole,
   Venue,
   VenueInput,
 } from "@/types/domain";
@@ -38,19 +37,18 @@ export interface TicketsService {
 }
 export interface AuthService {
   getUser(): Promise<User | null>;
-  login(input: {
-    email: string;
-    password: string;
-    role: UserRole;
-  }): Promise<User>;
+  login(input: { email: string; password: string }): Promise<User>;
   register(input: {
     name: string;
     email: string;
     password: string;
-  }): Promise<User>;
+  }): Promise<User | null>;
+  verifyEmail(input: { email: string; token: string }): Promise<User>;
+  resendConfirmation(email: string): Promise<void>;
   logout(): Promise<void>;
   updateProfile(input: { name: string }): Promise<User>;
   recoverPassword(email: string): Promise<void>;
+  updatePassword(password: string): Promise<void>;
 }
 export interface VenuesService {
   getVenues(): Promise<Venue[]>;

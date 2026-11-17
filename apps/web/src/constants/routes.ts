@@ -4,6 +4,7 @@ export const routes = {
   venues: "/venues",
   login: "/login",
   register: "/register",
+  verifyEmail: "/verify-email",
   recovery: "/forgot-password",
   profile: "/profile",
   tickets: "/my-tickets",

@@ -1,13 +1,10 @@
 import { AuthForm } from "@/features/auth/components/auth-form";
-import type { UserRole } from "@/types/domain";
 export const metadata = { title: "Sign in" };
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ role?: string }>;
+  searchParams: Promise<{ error?: string }>;
 }) {
-  const { role } = await searchParams;
-  const initialRole: UserRole =
-    role === "ORGANIZER" || role === "ADMIN" ? role : "CUSTOMER";
-  return <AuthForm mode="login" initialRole={initialRole} />;
+  const { error } = await searchParams;
+  return <AuthForm mode="login" linkError={error === "auth_link"} />;
 }

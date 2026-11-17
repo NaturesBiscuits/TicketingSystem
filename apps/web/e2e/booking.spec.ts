@@ -107,12 +107,18 @@ test("mobile navigation and layouts remain usable", async ({
 test("organizer creates and edits an event and configures a venue", async ({
   page,
 }, testInfo) => {
+  test.skip(
+    !process.env.E2E_ORGANIZER_EMAIL || !process.env.E2E_ORGANIZER_PASSWORD,
+    "Requires a confirmed Supabase account with an ORGANIZER or ADMIN profile.",
+  );
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/organizer/dashboard");
   await page.getByRole("link", { name: "Open organizer sign in" }).click();
-  await page.getByLabel("Email address").fill("organizer@example.com");
-  await page.getByLabel("Password", { exact: true }).fill("demo-password");
+  await page.getByLabel("Email address").fill(process.env.E2E_ORGANIZER_EMAIL!);
+  await page
+    .getByLabel("Password", { exact: true })
+    .fill(process.env.E2E_ORGANIZER_PASSWORD!);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "SET THE STAGE." }),

@@ -27,9 +27,13 @@ export function OrganizerShell({ children }: { children: ReactNode }) {
       <div className="container page">
         <EmptyState
           title="LET’S SET THE STAGE."
-          description="Sign in with the Organizer or Admin demo role to manage events, venues, and ticket prices. This is frontend role visibility only."
-          href={`${routes.login}?role=ORGANIZER`}
-          action="Open organizer sign in"
+          description={
+            user.data
+              ? "Your account needs Organizer or Admin access to manage events. Contact the site administrator."
+              : "Sign in with an organizer account to manage events, venues, and ticket prices."
+          }
+          href={user.data ? routes.profile : routes.login}
+          action={user.data ? "View profile" : "Open organizer sign in"}
         />
       </div>
     );

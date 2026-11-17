@@ -1459,6 +1459,30 @@ button.seat-selected:hover {
   font-size: 2.8rem;
   margin-bottom: var(--space-3);
 }
+.auth-signup-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-8);
+  padding: var(--space-4);
+  border: 2px solid var(--primary);
+  border-radius: var(--radius);
+  background: var(--secondary);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.auth-signup-callout strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.auth-signup-callout:hover {
+  background: var(--surface);
+}
+.auth-signup-callout:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+}
 .auth-form-wrap > p {
   color: var(--muted-foreground);
   font-size: var(--text-xs);
@@ -1468,6 +1492,16 @@ button.seat-selected:hover {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+}
+.confirmation-code {
+  min-height: 72px;
+  padding-inline: var(--space-4);
+  text-align: center;
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
 }
 .field {
   display: flex;

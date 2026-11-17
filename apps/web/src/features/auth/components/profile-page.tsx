@@ -22,7 +22,11 @@ import {
 } from "@/components/shared/states";
 import { routes } from "@/constants/routes";
 const schema = z.object({
-  name: z.string().trim().min(2, "Enter at least 2 characters."),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Enter at least 2 characters.")
+    .max(100, "Use at most 100 characters."),
 });
 export function ProfilePage() {
   const user = useUser(),
@@ -49,6 +53,7 @@ export function ProfilePage() {
       client.clear();
       client.setQueryData(keys.user, null);
       router.replace(routes.home);
+      router.refresh();
     },
   });
   if (user.isPending)
@@ -68,7 +73,7 @@ export function ProfilePage() {
       <div className="container page">
         <EmptyState
           title="Make yourself at home."
-          description="Sign in with a demo account to view your profile."
+          description="Sign in to view and update your profile."
           href={routes.login}
           action="Sign in"
         />
@@ -96,11 +101,7 @@ export function ProfilePage() {
               aria-describedby="profile-name-error"
             />
           </FormField>
-          <FormField
-            id="profile-email"
-            label="Email address"
-            hint="Email changes will be available with the authentication provider."
-          >
+          <FormField id="profile-email" label="Email address">
             <Input
               id="profile-email"
               type="email"
@@ -134,10 +135,6 @@ export function ProfilePage() {
             {logout.isPending ? "Signing out…" : "Sign out"}
           </Button>
           <InlineError error={logout.error} />
-          <p className="fine-print">
-            This profile belongs to a local demo identity. No authentication
-            provider is connected.
-          </p>
         </div>
       </div>
     </div>

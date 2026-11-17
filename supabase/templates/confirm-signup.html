@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Your Ticketing confirmation code</title>
+  </head>
+  <body
+    style="
+      margin: 0;
+      padding: 0;
+      background-color: #fff2f2;
+      color: #211e1b;
+      font-family: &quot;DM Sans&quot;, Arial, sans-serif;
+    "
+  >
+    <div
+      style="
+        display: none;
+        max-height: 0;
+        overflow: hidden;
+        opacity: 0;
+        mso-hide: all;
+      "
+    >
+      Your Ticketing confirmation code is ready. It expires in 10 minutes.
+    </div>
+    <table
+      role="presentation"
+      width="100%"
+      cellpadding="0"
+      cellspacing="0"
+      style="background-color: #fff2f2"
+    >
+      <tr>
+        <td align="center" style="padding: 32px 16px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="
+              max-width: 560px;
+              border: 1px solid #dfcdc5;
+              background-color: #fffaf6;
+            "
+          >
+            <tr>
+              <td style="padding: 32px; background-color: #f54927">
+                <p
+                  style="
+                    margin: 0 0 40px;
+                    font-size: 22px;
+                    font-weight: 800;
+                    letter-spacing: -1px;
+                  "
+                >
+                  TICKETING<span style="font-size: 12px; vertical-align: top"
+                    >&reg;</span
+                  >
+                </p>
+                <p
+                  style="
+                    margin: 0 0 16px;
+                    font-size: 11px;
+                    line-height: 1.5;
+                    font-weight: 700;
+                    letter-spacing: 2px;
+                  "
+                >
+                  ONE LAST THING. THEN YOU'RE IN.
+                </p>
+                <h1
+                  style="
+                    margin: 0;
+                    color: #fffaf6;
+                    font-family:
+                      &quot;Barlow Condensed&quot;, Impact,
+                      &quot;Arial Narrow&quot;, Arial, sans-serif;
+                    font-size: 64px;
+                    line-height: 0.95;
+                    font-weight: 700;
+                    letter-spacing: -1px;
+                  "
+                >
+                  GOOD NIGHTS.<br />START HERE.
+                </h1>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 32px">
+                <h2
+                  style="
+                    margin: 0 0 16px;
+                    font-size: 24px;
+                    line-height: 1.2;
+                    font-weight: 800;
+                  "
+                >
+                  LET'S MAKE IT OFFICIAL.
+                </h2>
+                <p
+                  style="
+                    margin: 0 0 24px;
+                    color: #70635e;
+                    font-size: 15px;
+                    line-height: 1.7;
+                  "
+                >
+                  Your next great night is waiting. Enter this code on the email
+                  confirmation screen to finish creating your account.
+                </p>
+                <table
+                  role="presentation"
+                  width="100%"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="
+                    background-color: #fff2f2;
+                    border-top: 1px dashed #c7b3a9;
+                    border-bottom: 1px dashed #c7b3a9;
+                  "
+                >
+                  <tr>
+                    <td align="center" style="padding: 24px 12px">
+                      <p
+                        style="
+                          margin: 0 0 12px;
+                          color: #70635e;
+                          font-size: 10px;
+                          font-weight: 700;
+                          letter-spacing: 2px;
+                        "
+                      >
+                        YOUR CONFIRMATION CODE
+                      </p>
+                      <p
+                        style="
+                          margin: 0;
+                          color: #211e1b;
+                          font-family: &quot;Courier New&quot;, monospace;
+                          font-size: 36px;
+                          line-height: 1.3;
+                          font-weight: 700;
+                          letter-spacing: 6px;
+                        "
+                      >
+                        {{ .Token }}
+                      </p>
+                      <p
+                        style="
+                          margin: 12px 0 0;
+                          color: #70635e;
+                          font-size: 12px;
+                          line-height: 1.5;
+                        "
+                      >
+                        Valid for
+                        <strong style="color: #211e1b">10 minutes</strong>. Use
+                        it once.
+                      </p>
+                    </td>
+                  </tr>
+                </table>
+                <table
+                  role="presentation"
+                  cellpadding="0"
+                  cellspacing="0"
+                  style="margin: 24px 0"
+                >
+                  <tr>
+                    <td
+                      style="
+                        background-color: #c93518;
+                        border-radius: 4px;
+                        text-align: center;
+                      "
+                    >
+                      <a
+                        href="{{ .SiteURL }}/verify-email"
+                        style="
+                          display: inline-block;
+                          padding: 16px 24px;
+                          color: #fffaf6;
+                          font-size: 13px;
+                          line-height: 1.4;
+                          font-weight: 700;
+                          text-decoration: none;
+                        "
+                        >ENTER CONFIRMATION CODE &rarr;</a
+                      >
+                    </td>
+                  </tr>
+                </table>
+                <p
+                  style="
+                    margin: 0;
+                    color: #70635e;
+                    font-size: 12px;
+                    line-height: 1.7;
+                  "
+                >
+                  Keep this code to yourself. If you didn't create a Ticketing
+                  account, you can ignore this email.
+                </p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding: 24px 32px; border-top: 1px solid #dfcdc5">
+                <p
+                  style="
+                    margin: 0 0 8px;
+                    font-size: 11px;
+                    font-weight: 700;
+                    letter-spacing: 1px;
+                  "
+                >
+                  LIVE A LITTLE. BE THERE.
+                </p>
+                <p
+                  style="
+                    margin: 0;
+                    color: #70635e;
+                    font-size: 11px;
+                    line-height: 1.5;
+                  "
+                >
+                  Less scrolling. More being there.
+                </p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

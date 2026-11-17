@@ -23,11 +23,11 @@ export function RecoveryForm() {
   return (
     <div className="container page" style={{ maxWidth: 540 }}>
       <h1>BACK IN A BEAT.</h1>
-      <p className="lede">Password recovery preview</p>
+      <p className="lede">Request a password reset link</p>
       {mutation.isSuccess ? (
         <p role="status" className="feedback feedback-success">
-          Recovery request simulated. No email has been sent. A real recovery
-          link will be supported when authentication is connected.
+          If an account exists for that email address, you will receive a
+          password reset link. Open it to choose a new password.
         </p>
       ) : (
         <form
@@ -51,7 +51,7 @@ export function RecoveryForm() {
           </FormField>
           <InlineError error={mutation.error} />
           <Button disabled={mutation.isPending} type="submit">
-            {mutation.isPending ? "Submitting…" : "Simulate recovery request"}
+            {mutation.isPending ? "Submitting…" : "Send reset link"}
           </Button>
         </form>
       )}
