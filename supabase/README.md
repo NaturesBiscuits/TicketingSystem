@@ -193,6 +193,6 @@ Never share a service-role key, database password, or access token in chat.
 
 ## Verification
 
-See `verification.md`. Phase 1 results were measured. The Phase 2-4 database tests and the concurrency script are written but **have not been run yet**: Docker was unavailable when they were written. The frontend typecheck, unit tests and production build were run.
+See `verification.md`. Everything has been verified locally: 181 pgTAP assertions, a clean lint, and the concurrency script. With 200 fans racing for one seat, exactly 1 gets it, and 10 simultaneous payment webhooks produce exactly 1 order. The hosted project has not been migrated yet.
 
 References: [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database functions](https://supabase.com/docs/guides/database/functions), [Realtime broadcast from the database](https://supabase.com/docs/guides/realtime/broadcast), [pg_cron](https://supabase.com/docs/guides/database/extensions/pg_cron), [CLI configuration](https://supabase.com/docs/guides/local-development/cli/config), [database tests](https://supabase.com/docs/guides/database/testing).

@@ -38,21 +38,37 @@ include the database policy checks, not browser-to-database network time.
 
 These are one local observation, not a latency guarantee, before/after optimization comparison, or high-volume benchmark. The seed has 768 physical seats and 1,536 inventory rows. PostgreSQL may correctly choose sequential scans for tiny tables. No claim of improved production response time is made. Network latency, concurrent clients, and hosted quotas were not measured.
 
-## Phases 2-4 (2026-11-18): written, database tests not yet run
+## Phases 2-4 (2026-11-18): verified locally
 
-| Check                                                                                 | Result                                           |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Hosted schema inspected through a read-only connection                                | Done; see the hosted status in `README.md`       |
-| `pnpm typecheck`                                                                      | Passed                                           |
-| Vitest (mappers, error codes, test cards, lobby estimate, decline-and-retry checkout) | **15 files, 75 tests passed**                    |
-| `pnpm build` with `NEXT_PUBLIC_DATA_SOURCE=supabase`                                  | Passed                                           |
-| Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                           |
-| Five new migrations applied to a fresh local database                                 | **Not run**: Docker Desktop was not running      |
-| `tests/booking_test.sql` and the updated Phase 1 suite                                | **Not run**                                      |
-| `scripts/concurrency-test.mjs`                                                        | **Not run**                                      |
-| Hosted deployment                                                                     | **Not done**: the hosted connection is read-only |
+Run on a fresh **local** stack: Supabase CLI 3.1.0, PostgreSQL 17, Realtime enabled, Docker 29.9.3. Hosted state was not changed.
 
-The migrations and tests were reviewed by reading them, not by running them. Treat them as unverified until `supabase test db` and the concurrency script pass locally. Record those results here.
+| Check                                                                                 | Result                                               |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| All 10 migrations plus seed applied to a fresh local database                         | Passed                                               |
+| pgTAP: Phase 1 suite plus `tests/booking_test.sql`                                    | **181 assertions passed** (94 Phase 1, 87 booking)   |
+| `db lint --level warning`                                                             | Passed; no issues (3 warnings found and fixed first) |
+| `pnpm typecheck`                                                                      | Passed                                               |
+| Vitest (mappers, error codes, test cards, lobby estimate, decline-and-retry checkout) | **15 files, 75 tests passed**                        |
+| `pnpm build` with `NEXT_PUBLIC_DATA_SOURCE=supabase`                                  | Passed                                               |
+| Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                               |
+| Hosted deployment                                                                     | **Not done yet**                                     |
+
+The first test run found two bugs in the **tests**, not in the migrations: a `numeric` vs `bigint` comparison, and an expected value computed under a role that RLS (correctly) blocks from fans' rows. Both were fixed, and the full suite passed on a fresh rebuild.
+
+### Concurrency: `scripts/concurrency-test.mjs`
+
+These are real concurrent HTTP requests through PostgREST, the same API the browser uses. Each fan is a separate Auth user.
+
+| Scenario                                        | Fans | Winners     | Rejected                 | p50 ms | p95 ms | Result |
+| ----------------------------------------------- | ---- | ----------- | ------------------------ | ------ | ------ | ------ |
+| Everyone reserves the same seat                 | 50   | **1**       | 49 × `SEAT_UNAVAILABLE`  | 126    | 185    | PASS   |
+| 2-seat requests from an overlapping 6-seat pool | 50   | 3           | 47 × `SEAT_UNAVAILABLE`  | 65     | 88     | PASS   |
+| Payment webhook delivered 10× at once           | —    | **1 order** | —                        | 34     | 43     | PASS   |
+| Everyone reserves the same seat                 | 200  | **1**       | 199 × `SEAT_UNAVAILABLE` | 535    | 826    | PASS   |
+| 2-seat requests from an overlapping 6-seat pool | 200  | 3           | 197 × `SEAT_UNAVAILABLE` | 220    | 510    | PASS   |
+| Payment webhook delivered 10× at once           | —    | **1 order** | —                        | 31     | 43     | PASS   |
+
+In the overlapping-pairs scenario, 3 winners is the maximum possible (6 seats make at most 3 disjoint pairs). Every winning hold contained both of its seats, and no seat was held twice. Latency at 200 fans is dominated by one laptop running every container, with requests queueing for PostgREST's local connection pool. It is a correctness test, not a production latency benchmark.
 
 ## Phase 1 boundaries
 

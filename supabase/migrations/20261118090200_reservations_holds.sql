@@ -102,7 +102,8 @@ returns table (seat_id uuid, section_id uuid, section_name text, section_order i
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not ticketing_private.can_read_event(p_event_id) then
-    perform ticketing_private.fail('NOT_FOUND', 'This event could not be found.');
+    -- Raised inline (not via fail()) so this read-only function stays STABLE.
+    raise exception using message = 'This event could not be found.', hint = 'NOT_FOUND', errcode = 'P0001';
   end if;
   return query
   select s.id, sec.id, sec.name, sec.sort_order, s.row_label, s.seat_number, t.price_minor,
@@ -209,6 +210,7 @@ exception
   when lock_not_available or deadlock_detected then
     perform ticketing_private.fail('SEAT_UNAVAILABLE',
       'Those seats are being booked right now. Try again in a moment.');
+    return null; -- unreachable: fail() always raises
 end;
 $$;
 

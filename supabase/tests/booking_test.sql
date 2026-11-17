@@ -76,7 +76,7 @@ select is((public.start_payment((select id from fx_ids where name = 'a1'), 'alph
   (select id from fx_ids where name = 'p1'), 'Retrying with the same key returns the same payment');
 select is((select count(*)::int from public.payments), 1, 'Retries do not create extra payments');
 select is((select amount_minor from public.payments where id = (select id from fx_ids where name = 'p1')),
-  (select sum(price_minor) from public.reservation_items where reservation_id = (select id from fx_ids where name = 'a1')),
+  (select sum(price_minor)::bigint from public.reservation_items where reservation_id = (select id from fx_ids where name = 'a1')),
   'The server computes the amount from the hold snapshot');
 select throws_ok($$select public.start_payment(gen_random_uuid(), 'alpha-key-0001')$$, 'P0001', 'This payment request key belongs to another reservation.', 'A key cannot be reused for another reservation');
 reset role;
@@ -199,6 +199,10 @@ select throws_ok($$select public.save_venue(null, '{"name":"Fan Venue","city":"M
   "sections":[{"name":"Main","rows":["A"],"seatsPerRow":2,"defaultPrice":100}]}')$$, '42501', null, 'Customers cannot create venues or workspaces');
 select is((public.organizer_analytics() ->> 'revenue')::bigint, 0::bigint, 'Customers see no organizer revenue');
 reset role;
+-- Expected revenue, computed as the owner role: organizers cannot (and should
+-- not) read fans' orders row by row, only the aggregate.
+create temp table fx_revenue as select sum(total_minor)::bigint as v from public.orders;
+grant select on fx_revenue to public;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
 select lives_ok($$insert into fx_ids select 'v1', public.save_venue(null, '{"name":"Test Arena","city":"Manila","address":"1 Test Street","description":"Test",
@@ -217,8 +221,9 @@ select is((select min(price_minor)::bigint from public.price_tiers where event_i
 select throws_ok($$select public.save_venue((select id from fx_ids where name = 'v1'), '{"name":"Test Arena","city":"Manila","address":"1 Test Street","description":"Test",
   "sections":[{"name":"Floor","rows":["A"],"seatsPerRow":4,"defaultPrice":150000}]}')$$, '23514', null, 'A layout with inventory cannot be rewritten');
 select is((public.organizer_analytics() ->> 'ticketsSold')::int, 2, 'Analytics counts tickets sold for the organizer''s events');
-select is((public.organizer_analytics() ->> 'revenue')::bigint,
-  (select sum(price_minor) from public.reservation_items where reservation_id = (select id from fx_ids where name = 'a1')), 'Analytics revenue matches orders');
+select is((public.organizer_analytics() ->> 'revenue')::bigint, (select v from fx_revenue), 'Analytics revenue matches orders');
+select ok((select v from fx_revenue) > 0, 'The revenue fixture is not empty');
+select is((select count(*)::int from public.orders), 0, 'Organizers cannot read fans'' orders row by row');
 reset role;
 
 select * from finish();

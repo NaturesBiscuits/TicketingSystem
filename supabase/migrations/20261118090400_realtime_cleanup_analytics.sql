@@ -87,7 +87,8 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare actor uuid := auth.uid(); result jsonb;
 begin
   if actor is null then
-    perform ticketing_private.fail('UNAUTHENTICATED', 'Sign in to view analytics.', '42501');
+    -- Raised inline (not via fail()) so this read-only function stays STABLE.
+    raise exception using message = 'Sign in to view analytics.', hint = 'UNAUTHENTICATED', errcode = '42501';
   end if;
   with evs as (
     select e.id, e.status from public.events e
