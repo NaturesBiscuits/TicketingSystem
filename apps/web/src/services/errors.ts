@@ -23,3 +23,6 @@ export const errorMessage = (error: unknown) =>
   error instanceof Error
     ? error.message
     : "Something went wrong. Please try again.";
+/** True when the request failed only because nobody is signed in. */
+export const isSignedOut = (error: unknown) =>
+  error instanceof APIError && error.code === "UNAUTHENTICATED";

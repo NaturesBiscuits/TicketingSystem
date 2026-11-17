@@ -70,6 +70,37 @@ describe("real auth forms", () => {
       expect(mocks.register).not.toHaveBeenCalled();
     },
   );
+  it("signs in with any non-empty password and leaves strength rules to sign-up", async () => {
+    mocks.login.mockResolvedValue({
+      id: "u1",
+      name: "Alex Reyes",
+      email: "alex@example.com",
+      role: "CUSTOMER",
+    });
+    render(<AuthForm mode="login" />, { wrapper: createTestWrapper().wrapper });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "alex@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), {
+      target: { value: "short" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(mocks.login).toHaveBeenCalledWith(
+        expect.objectContaining({ password: "short" }),
+      ),
+    );
+    expect(screen.queryByText("Use at least 8 characters.")).toBeNull();
+  });
+  it("asks for a password when signing in with an empty one", async () => {
+    render(<AuthForm mode="login" />, { wrapper: createTestWrapper().wrapper });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "alex@example.com" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByText("Enter your password.")).toBeInTheDocument();
+    expect(mocks.login).not.toHaveBeenCalled();
+  });
   it("opens code verification without signing in or storing the password", async () => {
     mocks.register.mockResolvedValue(null);
     render(<AuthForm mode="register" />, {

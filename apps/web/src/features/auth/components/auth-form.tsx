@@ -35,10 +35,18 @@ export function AuthForm({
     .object({
       name: z.string(),
       email: z.email("Enter a valid email address."),
-      password: z.string().min(8, "Use at least 8 characters."),
+      // Sign-in only needs a password; Supabase decides if it is correct. The
+      // strength rules apply to new passwords (sign-up) only.
+      password: z.string().min(1, "Enter your password."),
     })
     .superRefine((values, context) => {
-      if (
+      if (mode === "register" && values.password.length < 8)
+        context.addIssue({
+          code: "custom",
+          path: ["password"],
+          message: "Use at least 8 characters.",
+        });
+      else if (
         mode === "register" &&
         !/(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9\s])/.test(
           values.password,

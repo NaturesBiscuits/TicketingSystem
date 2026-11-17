@@ -9,6 +9,8 @@ import {
   PageSkeleton,
 } from "@/components/shared/states";
 import { routes } from "@/constants/routes";
+import { isSignedOut } from "@/services/errors";
+import { DemoDataNotice } from "./demo-data-notice";
 import { money, shortDate } from "@/lib/utils";
 import type { Order } from "@/types/domain";
 function OrderRow({ order }: { order: Order }) {
@@ -38,8 +40,16 @@ export function OrdersPage() {
         eyebrow="ALL YOUR PLANS, ACCOUNTED FOR."
         title="YOUR ORDERS."
       />
+      <DemoDataNotice />
       {orders.isPending ? (
         <PageSkeleton cards={2} />
+      ) : isSignedOut(orders.error) ? (
+        <EmptyState
+          title="Sign in to see your orders."
+          description="Your orders are tied to your account, so only you can see them."
+          href={routes.loginNext(routes.orders)}
+          action="Sign in"
+        />
       ) : orders.isError ? (
         <ErrorState error={orders.error} retry={() => void orders.refetch()} />
       ) : !orders.data.length ? (

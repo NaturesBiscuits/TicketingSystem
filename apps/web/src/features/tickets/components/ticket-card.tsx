@@ -33,6 +33,10 @@ export function TicketCard({
           {ticket.seat.sectionName} · Row {ticket.seat.row} · Seat{" "}
           {ticket.seat.number}
         </p>
+        <p className="fine-print">
+          Purchased{" "}
+          <time dateTime={ticket.issuedAt}>{dateTime(ticket.issuedAt)}</time>
+        </p>
       </div>
       <Dialog>
         <DialogTrigger asChild>
@@ -67,6 +71,14 @@ export function TicketCard({
             <div>
               <dt>Price</dt>
               <dd>{money(ticket.seat.price)}</dd>
+            </div>
+            <div>
+              <dt>Purchased</dt>
+              <dd>
+                <time dateTime={ticket.issuedAt}>
+                  {dateTime(ticket.issuedAt)}
+                </time>
+              </dd>
             </div>
             <div>
               <dt>Ticket</dt>
