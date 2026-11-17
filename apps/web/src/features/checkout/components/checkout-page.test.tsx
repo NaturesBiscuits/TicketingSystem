@@ -39,6 +39,31 @@ describe("checkout", () => {
       getState().orders.filter((o) => o.reservationId === r.id),
     ).toHaveLength(1);
   });
+  it("keeps the hold after a decline and retries with a new payment key", async () => {
+    const { r, wrapper } = await setup();
+    const spy = vi.spyOn(reservationsService, "confirmReservation");
+    render(<CheckoutPage reservationId={r.id} />, { wrapper });
+    fireEvent.click(await screen.findByLabelText(/^Declines/));
+    const button = screen.getByRole("button", { name: /Confirm booking/ });
+    await waitFor(() => expect(button).toBeEnabled());
+    fireEvent.click(button);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Your card was declined.",
+    );
+    expect((await reservationsService.getReservation(r.id)).status).toBe(
+      "ACTIVE",
+    );
+    fireEvent.click(screen.getByLabelText(/^Approves/));
+    fireEvent.click(screen.getByRole("button", { name: /Confirm booking/ }));
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        expect.stringMatching(/^\/orders\/.+\/confirmation$/),
+      ),
+    );
+    const [first, second] = spy.mock.calls;
+    expect(first[1]).not.toBe(second[1]);
+    expect(second[2]).toEqual({ cardNumber: "4242424242424242" });
+  });
   it("cancels the reservation and returns to the event", async () => {
     const { r, wrapper } = await setup();
     render(<CheckoutPage reservationId={r.id} />, { wrapper });

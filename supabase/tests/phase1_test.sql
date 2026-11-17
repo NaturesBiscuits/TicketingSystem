@@ -158,7 +158,7 @@ reset role;
 
 -- Constraint tests as migration owner: these protections are not just RLS.
 select throws_ok($$insert into public.seats (section_id,venue_id,row_label,seat_number) values ('50000000-0000-4000-8000-000000000003','50000000-0000-4000-8000-000000000002','A','1')$$, '23514', null, 'Inventory freezes physical layout even before publication');
-select throws_ok($$update public.event_seats set status = 'SOLD' where event_id = '50000000-0000-4000-8000-000000000005'$$, '23514', null, 'Phase 1 cannot fabricate sales even through privileged SQL');
+select throws_ok($$update public.event_seats set status = 'SOLD' where event_id = '50000000-0000-4000-8000-000000000005'$$, '23514', null, 'A seat cannot be SOLD without a reservation, even through privileged SQL');
 select throws_ok($$update public.organizer_members set role = 'EDITOR' where organizer_id = '50000000-0000-4000-8000-000000000001' and role = 'OWNER'$$, '23514', null, 'Owner and OWNER membership must match at the database level');
 
 select * from finish();

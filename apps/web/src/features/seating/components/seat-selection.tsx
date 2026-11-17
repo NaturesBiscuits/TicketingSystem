@@ -1,13 +1,16 @@
 "use client";
 import { useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, RefreshCw, Ticket } from "lucide-react";
+import { ArrowRight, DoorOpen, RefreshCw, Ticket } from "lucide-react";
 import type { EventListing } from "@/types/domain";
 import { useBookingStore } from "@/stores/booking.store";
-import { useSeatAvailability, keys } from "@/hooks/queries";
+import { keys, useSeatAvailability, useWaitingRoom } from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
-import { reservationsService } from "@/services";
+import { dataSource, reservationsService } from "@/services";
+import { APIError } from "@/services/errors";
+import { useReservationClock } from "@/features/reservations/hooks/use-reservation-clock";
 import { routes } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +25,11 @@ export function SeatSelection({ event }: { event: EventListing }) {
     client = useQueryClient(),
     exclusive = useExclusiveAction();
   const availability = useSeatAvailability(event.id);
+  // High-demand events: only fans admitted from the lobby may hold seats.
+  // The server enforces this too; the UI just explains it.
+  const queued = dataSource === "supabase" && !!event.waitingRoom?.enabled;
+  const room = useWaitingRoom(event.id, queued);
+  const admitted = !queued || room.data?.status === "ADMITTED";
   const { eventId, selectedSeatIds, toggleSeat, reconcile, clear } =
     useBookingStore();
   const selected = eventId === event.id ? selectedSeatIds : [];
@@ -43,6 +51,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
     },
     onError: () => {
       void client.invalidateQueries({ queryKey: keys.seats(event.id) });
+      void client.invalidateQueries({ queryKey: keys.waitingRoom(event.id) });
     },
   });
   const items =
@@ -73,6 +82,22 @@ export function SeatSelection({ event }: { event: EventListing }) {
           {availability.isFetching ? "Checking…" : "Refresh availability"}
         </Button>
       </div>
+      {queued && !admitted && (
+        <div className="lobby-banner">
+          <DoorOpen size={22} />
+          <p>
+            <strong>This one’s in high demand.</strong> Fans shop{" "}
+            {room.data?.capacity ?? event.waitingRoom?.capacity} at a time. Look
+            around the map, then join the lobby to hold seats.
+          </p>
+          <Button asChild size="sm">
+            <Link href={routes.queue(event.id)}>Join the queue</Link>
+          </Button>
+        </div>
+      )}
+      {queued && admitted && room.data?.admittedUntil && (
+        <AdmittedBanner until={room.data.admittedUntil} />
+      )}
       <p className="availability-note" aria-live="polite">
         {availability.data
           ? `${availability.data.filter((s) => s.status === "AVAILABLE").length} seats available · Select up to 8`
@@ -118,27 +143,45 @@ export function SeatSelection({ event }: { event: EventListing }) {
               </p>
             )}
             <InlineError error={reserve.error} />
-            <Button
-              className="full-width"
-              disabled={
-                !items.length ||
-                reserve.isPending ||
-                isPast ||
-                event.status !== "PUBLISHED"
-              }
-              onClick={() =>
-                void exclusive(() =>
-                  reserve.mutateAsync().catch(() => undefined),
-                )
-              }
-            >
-              {reserve.isPending
-                ? "Requesting hold…"
-                : isPast
-                  ? "Event has ended"
-                  : "Reserve seats"}
-              <ArrowRight size={18} />
-            </Button>
+            {reserve.error instanceof APIError &&
+              reserve.error.code === "UNAUTHENTICATED" && (
+                <Link
+                  className="text-link"
+                  href={routes.loginNext(`${routes.event(event.id)}#seats`)}
+                >
+                  Sign in to reserve
+                </Link>
+              )}
+            {!admitted ? (
+              <Button asChild className="full-width">
+                <Link href={routes.queue(event.id)}>
+                  Join the queue
+                  <ArrowRight size={18} />
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                className="full-width"
+                disabled={
+                  !items.length ||
+                  reserve.isPending ||
+                  isPast ||
+                  event.status !== "PUBLISHED"
+                }
+                onClick={() =>
+                  void exclusive(() =>
+                    reserve.mutateAsync().catch(() => undefined),
+                  )
+                }
+              >
+                {reserve.isPending
+                  ? "Requesting hold…"
+                  : isPast
+                    ? "Event has ended"
+                    : "Reserve seats"}
+                <ArrowRight size={18} />
+              </Button>
+            )}
             <p className="fine-print">
               Seats are only held after confirmation from the reservation
               service. You’ll then have 10 minutes to check out.
@@ -157,5 +200,18 @@ export function SeatSelection({ event }: { event: EventListing }) {
         </div>
       )}
     </section>
+  );
+}
+function AdmittedBanner({ until }: { until: string }) {
+  const clock = useReservationClock(until);
+  if (clock.expired) return null;
+  return (
+    <div className="lobby-banner lobby-banner-open">
+      <DoorOpen size={22} />
+      <p>
+        <strong>You’re in.</strong> Pick your seats before your shopping window
+        closes in <time dateTime={until}>{clock.formatted}</time>.
+      </p>
+    </div>
   );
 }

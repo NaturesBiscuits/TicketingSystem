@@ -11,8 +11,9 @@ import {
   seatsService,
   ticketsService,
   venuesService,
+  waitingRoomService,
 } from "@/services";
-import type { EventFilters } from "@/types/domain";
+import type { EventFilters, EventSeat } from "@/types/domain";
 
 export const keys = {
   events: ["events"] as const,
@@ -21,6 +22,8 @@ export const keys = {
   reservation: (id: string) => ["reservations", id] as const,
   user: ["user"] as const,
   venues: ["venues"] as const,
+  organizerVenues: ["organizer", "venues"] as const,
+  waitingRoom: (id: string) => ["waiting-room", id] as const,
   tickets: ["tickets"] as const,
   orders: ["orders"] as const,
   organizer: ["organizer"] as const,
@@ -38,6 +41,21 @@ export const useEvent = (id: string) =>
   });
 export const useVenues = () =>
   useQuery({ queryKey: keys.venues, queryFn: () => venuesService.getVenues() });
+export const useOrganizerVenues = () =>
+  useQuery({
+    queryKey: keys.organizerVenues,
+    queryFn: () => venuesService.getOrganizerVenues(),
+  });
+// The lobby polls: each poll also moves the line forward on the server.
+export const useWaitingRoom = (eventId: string, enabled = true) =>
+  useQuery({
+    queryKey: keys.waitingRoom(eventId),
+    queryFn: () => waitingRoomService.getStatus(eventId),
+    enabled: !!eventId && enabled,
+    refetchInterval: (query) =>
+      query.state.data?.status === "WAITING" ? 4000 : 15000,
+    refetchOnWindowFocus: true,
+  });
 export const useUser = () =>
   useQuery({ queryKey: keys.user, queryFn: () => authService.getUser() });
 export const useTickets = () =>
@@ -79,7 +97,21 @@ export function useSeatAvailability(eventId: string) {
   const client = useQueryClient();
   useEffect(
     () =>
-      availabilityService.subscribe(eventId, () => {
+      availabilityService.subscribe(eventId, (update) => {
+        // Apply the pushed patch immediately so the seat greys out at once,
+        // then refetch: the server snapshot stays the source of truth.
+        if (update.changes?.length) {
+          const changes = new Map(
+            update.changes.map((c) => [c.seatId, c.status]),
+          );
+          client.setQueryData<EventSeat[]>(keys.seats(eventId), (seats) =>
+            seats?.map((seat) =>
+              changes.has(seat.seatId)
+                ? { ...seat, status: changes.get(seat.seatId)! }
+                : seat,
+            ),
+          );
+        }
         void client.invalidateQueries({ queryKey: keys.seats(eventId) });
       }),
     [client, eventId],

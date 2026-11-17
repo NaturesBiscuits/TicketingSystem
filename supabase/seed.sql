@@ -25,10 +25,11 @@ begin
 
   insert into public.venue_sections (id, venue_id, name, section_code, sort_order, layout_data)
   select md5(v.id::text || '-' || s.code)::uuid, v.id, s.name, s.code, s.sort_order,
-    jsonb_build_object('rows', 8, 'seatsPerRow', 16)
+    jsonb_build_object('rows', jsonb_build_array('A','B','C','D','E','F','G','H'), 'seatsPerRow', 16,
+      'defaultPrice', s.price)
   from public.venues v cross join (values
-    ('FRONT', 'Front', 0), ('LOWER', 'Lower box', 1), ('BALCONY', 'Balcony', 2)
-  ) s(code, name, sort_order) where v.organizer_id = org_id;
+    ('FRONT', 'Front', 0, 300000), ('LOWER', 'Lower box', 1, 150000), ('BALCONY', 'Balcony', 2, 80000)
+  ) s(code, name, sort_order, price) where v.organizer_id = org_id;
 
   insert into public.seats (id, section_id, venue_id, row_label, seat_number, x_position, y_position, is_accessible)
   select md5(s.id::text || '-' || r.n || '-' || n.n)::uuid, s.id, s.venue_id,
@@ -64,6 +65,21 @@ begin
 
   update public.events set status = 'PUBLISHED'
     where organizer_id = org_id and id <> '30000000-0000-4000-8000-000000000004';
+
+  -- "City Sessions Demo" is the high-demand event: a waiting room that lets two
+  -- fans shop at a time for one minute each, with four fictional fans already in
+  -- line, so a newly joined local account sees the queue move within ~2 minutes.
+  update public.events set waiting_room_enabled = true, waiting_room_capacity = 2,
+    waiting_room_window_minutes = 1
+    where id = '30000000-0000-4000-8000-000000000003';
+  insert into auth.users (id, aud, role, raw_user_meta_data, created_at, updated_at)
+  select ('10000000-0000-4000-8000-00000000010' || n)::uuid, 'authenticated', 'authenticated',
+    jsonb_build_object('name', 'Fictional Fan ' || n), now(), now()
+  from generate_series(1, 4) n;
+  insert into public.waiting_room_entries (event_id, user_id, joined_at)
+  select '30000000-0000-4000-8000-000000000003',
+    ('10000000-0000-4000-8000-00000000010' || n)::uuid, now() - make_interval(secs => 10 - n)
+  from generate_series(1, 4) n;
 end;
 $$;
 commit;

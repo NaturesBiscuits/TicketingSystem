@@ -41,8 +41,13 @@ begin
 end;
 $$;
 revoke all on function ticketing_private.create_profile() from public;
--- A distinct trigger name avoids replacing an unknown hosted function. Any old
--- hosted signup trigger must be reviewed before deploying this baseline.
+-- Hosted reconciliation (inspected 2026-11-18): the hosted project already has
+-- a legacy signup trigger that inserts without ON CONFLICT and allows 1-character
+-- names. Two signup triggers would duplicate work and the legacy one would fail
+-- the name validation below, so replace it with this baseline's trigger. The
+-- hosted email-sync triggers and profiles.email column are kept as they are.
+drop trigger if exists ticketing_auth_user_created on auth.users;
+drop function if exists public.ticketing_create_profile();
 create trigger ticketing_create_profile after insert on auth.users
 for each row execute function ticketing_private.create_profile();
 insert into public.profiles (id, name, role)

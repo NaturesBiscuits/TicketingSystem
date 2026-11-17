@@ -21,6 +21,9 @@ export const eventSchema = z.object({
   poster: z.enum(["orange", "ink", "sage", "rose"]),
   featured: z.boolean(),
   prices: z.record(z.string(), price),
+  waitingRoomEnabled: z.boolean(),
+  waitingRoomCapacity: z.number().int().min(1).max(10000),
+  waitingRoomWindowMinutes: z.number().int().min(1).max(60),
 });
 export type EventFormValues = z.infer<typeof eventSchema>;
 export const venueSchema = z.object({

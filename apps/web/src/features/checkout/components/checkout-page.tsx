@@ -1,5 +1,5 @@
 "use client";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -13,7 +13,9 @@ import {
 import { keys, useEvent, useReservation } from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
 import { useReservationClock } from "@/features/reservations/hooks/use-reservation-clock";
-import { reservationsService } from "@/services";
+import { dataSource, reservationsService } from "@/services";
+import { APIError } from "@/services/errors";
+import { testCards } from "@/lib/payments/test-cards";
 import { routes } from "@/constants/routes";
 import { dateTime } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -65,18 +67,29 @@ function CheckoutContent({ reservation }: { reservation: Reservation }) {
       queryKey: keys.seats(reservation.eventId),
     });
   }, [client, reservation.id, reservation.eventId]);
+  const [cardNumber, setCardNumber] = useState(cards[0].number);
+  const [requestKey, rotateRequestKey] = usePaymentRequestKey(reservation.id);
   const confirm = useMutation({
     mutationFn: () =>
-      reservationsService.confirmReservation(
-        reservation.id,
-        `confirm:${reservation.id}`,
-      ),
+      reservationsService.confirmReservation(reservation.id, requestKey, {
+        cardNumber,
+      }),
     onSuccess: (order) => {
+      forgetPaymentRequestKey(reservation.id);
       void client.invalidateQueries();
       router.replace(routes.confirmation(order.id));
     },
-    onError: invalidate,
+    onError: (error) => {
+      // A decline is final for that attempt: the next try is a new payment.
+      // A lost reply is NOT: retry with the same key so it finds the result.
+      if (error instanceof APIError && error.code === "PAYMENT_DECLINED")
+        rotateRequestKey();
+      invalidate();
+    },
   });
+  const unconfirmed =
+    confirm.error instanceof APIError &&
+    confirm.error.code === "PAYMENT_UNCONFIRMED";
   const cancel = useMutation({
     mutationFn: () => reservationsService.cancelReservation(reservation.id),
     onSuccess: () => {
@@ -156,18 +169,42 @@ function CheckoutContent({ reservation }: { reservation: Reservation }) {
           )}
           <section className="payment-section">
             <h2>PAYMENT METHOD</h2>
-            <label className="mock-payment">
-              <input type="radio" name="payment" checked readOnly />
-              <CreditCard size={25} />
-              <span>
-                <strong>Simulated payment</strong>
-                <small>No card details. No charges.</small>
-              </span>
-              <CheckCircle2 size={18} />
-            </label>
+            <fieldset className="test-cards" disabled={pending}>
+              <legend>
+                Simulated test cards. Nothing is charged and card numbers are
+                never stored.
+              </legend>
+              {cards.map((card) => (
+                <label
+                  key={card.number}
+                  className="mock-payment"
+                  data-checked={card.number === cardNumber}
+                >
+                  <input
+                    type="radio"
+                    name="payment"
+                    value={card.number}
+                    checked={card.number === cardNumber}
+                    onChange={() => setCardNumber(card.number)}
+                  />
+                  <CreditCard size={25} />
+                  <span>
+                    <strong>
+                      {card.label}{" "}
+                      <span className="card-number">
+                        •••• {card.number.slice(-4)}
+                      </span>
+                    </strong>
+                    <small>{card.description}</small>
+                  </span>
+                  {card.number === cardNumber && <CheckCircle2 size={18} />}
+                </label>
+              ))}
+            </fieldset>
             <p className="fine-print">
-              This checkout demonstrates the booking flow. Confirming creates a
-              mock order and tickets in this browser.
+              {dataSource === "supabase"
+                ? "Payments run through a simulated gateway on our server. Your seats stay locked while you pay; the order is created only when the payment confirms."
+                : "This checkout demonstrates the booking flow. Confirming creates a mock order and tickets in this browser."}
             </p>
           </section>
           <div className="checkout-assurance">
@@ -196,7 +233,11 @@ function CheckoutContent({ reservation }: { reservation: Reservation }) {
               void exclusive(() => confirm.mutateAsync().catch(() => undefined))
             }
           >
-            {confirm.isPending ? "Confirming booking…" : "Confirm booking"}
+            {confirm.isPending
+              ? "Processing payment…"
+              : unconfirmed
+                ? "Retry: Confirm booking safely"
+                : "Confirm booking"}
             <ArrowRight size={18} />
           </Button>
           <Button
@@ -219,4 +260,49 @@ function CheckoutContent({ reservation }: { reservation: Reservation }) {
       <MockControls />
     </div>
   );
+}
+
+// Mock mode cannot simulate a lost reply or a duplicate webhook (no server).
+const cards =
+  dataSource === "supabase"
+    ? testCards
+    : testCards.filter((c) => c.behavior === "NORMAL");
+
+// One idempotency key per payment attempt, kept across refreshes so that a
+// retry after a lost reply (or a reload mid-payment) finds the same payment.
+const keyStorage = (id: string) => `ticketing-payment-key:${id}`;
+function readKey(id: string) {
+  try {
+    return window.sessionStorage.getItem(keyStorage(id));
+  } catch {
+    return null;
+  }
+}
+function writeKey(id: string, key: string) {
+  try {
+    window.sessionStorage.setItem(keyStorage(id), key);
+  } catch {
+    // Without storage the key still lives for this page view.
+  }
+}
+function forgetPaymentRequestKey(id: string) {
+  try {
+    window.sessionStorage.removeItem(keyStorage(id));
+  } catch {
+    // Nothing stored.
+  }
+}
+function usePaymentRequestKey(id: string) {
+  const [key, setKey] = useState(() => {
+    const existing = typeof window === "undefined" ? null : readKey(id);
+    const next = existing ?? `pay-${id}-${crypto.randomUUID()}`;
+    if (!existing && typeof window !== "undefined") writeKey(id, next);
+    return next;
+  });
+  const rotate = useCallback(() => {
+    const next = `pay-${id}-${crypto.randomUUID()}`;
+    writeKey(id, next);
+    setKey(next);
+  }, [id]);
+  return [key, rotate] as const;
 }

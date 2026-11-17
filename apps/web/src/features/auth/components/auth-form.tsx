@@ -20,9 +20,12 @@ import { rememberEmailConfirmation } from "../email-confirmation";
 export function AuthForm({
   mode,
   linkError = false,
+  next,
 }: {
   mode: "login" | "register";
   linkError?: boolean;
+  /** Same-site path to return to after signing in (already validated). */
+  next?: string;
 }) {
   const router = useRouter(),
     client = useQueryClient(),
@@ -85,7 +88,9 @@ export function AuthForm({
       clearSelection();
       client.clear();
       client.setQueryData(keys.user, user);
-      router.push(user.role === "CUSTOMER" ? routes.profile : routes.dashboard);
+      router.push(
+        next ?? (user.role === "CUSTOMER" ? routes.profile : routes.dashboard),
+      );
       router.refresh();
     },
   });

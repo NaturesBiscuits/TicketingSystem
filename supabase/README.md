@@ -1,6 +1,6 @@
-# Phase 1: database foundation
+# Database: foundation (Phase 1) and booking engine (Phases 2-4)
 
-This phase adds a real PostgreSQL schema and tests. It does not switch the frontend off its event, venue, or booking mocks. Authentication still uses the configured Supabase project. No hosted changes have been applied by this work.
+Phase 1 adds the PostgreSQL schema and its tests. Phases 2-4 (see [the booking engine](#phases-2-4-the-booking-engine)) add holds, simulated payments, tickets, a waiting room and live seat updates. The frontend uses them when `NEXT_PUBLIC_DATA_SOURCE=supabase`; otherwise it keeps its browser-only mocks. Authentication always uses the configured Supabase project. No hosted changes have been applied by this work.
 
 ## Repository inspection and compatibility decisions
 
@@ -113,7 +113,7 @@ try { node scripts/provision-local-organizer.mjs }
 finally { Remove-Item Env:LOCAL_ORGANIZER_PASSWORD }
 ```
 
-The default local email is `organizer@ticketing.local`; set `LOCAL_ORGANIZER_EMAIL` to choose another. The script creates/updates that local Auth user, confirms it for testing, promotes its profile, and transfers the fixture organization in a database transaction. It reads temporary local keys from CLI stdout without writing or printing them, and refuses non-loopback API URLs. No fixed password or privileged key appears in seed files. Organizer screens continue to display mocks until Phase 2.
+The default local email is `organizer@ticketing.local`; set `LOCAL_ORGANIZER_EMAIL` to choose another. The script creates/updates that local Auth user, confirms it for testing, promotes its profile, and transfers the fixture organization in a database transaction. It reads temporary local keys from CLI stdout without writing or printing them, and refuses non-loopback API URLs. No fixed password or privileged key appears in seed files. With `NEXT_PUBLIC_DATA_SOURCE=supabase`, this account manages the demo organization in the organizer screens.
 
 ## Password policy
 
@@ -123,16 +123,76 @@ For the **hosted project**, first inspect Authentication settings. Under **Authe
 
 Use an isolated development project for a direct hosted Auth policy check, never secrets in browser code. Hosted settings and server-side password behavior have **not** been verified or changed during this phase. Local rejection tests are not evidence about hosted configuration.
 
-## What to do in hosted Supabase now
+## Phases 2-4: the booking engine
 
-Run **only** `supabase/inspect-hosted.sql` in the hosted SQL Editor and share the schema/policy/trigger/index results. Also report the current password and email-confirmation settings. These are configuration results, not keys, passwords, or user records. This is enough to reconcile the earlier SQL with this baseline.
+Five more migrations turn the schema into a working box office. Every multi-row operation is a single database function, so it either fully happens or not at all.
 
-Do not paste all migrations into the existing project yet. The baseline intentionally replaces profile policies/grants and adds a signup trigger; an existing trigger may already write profiles and would conflict with a second one. Existing table types, triggers, grants, policies, and migration history must be reconciled first. A fresh-local migration success does not establish compatibility with unknown hosted SQL. Match the configured Postgres major version to the hosted result before a deployment rehearsal.
+| Migration                                       | Adds                                                                                                                                                                                                 |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261118090000_organizer_write_rpcs.sql`       | `save_venue` (venue + sections + seats) and `save_event` (event + price tiers + per-seat inventory), automatic organizer workspace, waiting-room settings on events, `fail()` for stable error codes |
+| `20261118090100_waiting_room.sql`               | The lobby: `waiting_room_entries`, `join_waiting_room`, `waiting_room_status`, `leave_waiting_room`, capacity-based FIFO admission                                                                   |
+| `20261118090200_reservations_holds.sql`         | `reservations`, `reservation_items`, hold columns on `event_seats`, `reserve_seats`, `cancel_reservation`, `get_event_seat_map`                                                                      |
+| `20261118090300_payments_orders_tickets.sql`    | `payments`, `orders`, `tickets`, `start_payment` (fans), `complete_payment` (server-only webhook)                                                                                                    |
+| `20261118090400_realtime_cleanup_analytics.sql` | Seat-change broadcasts, a cleanup job every minute (`pg_cron`), `organizer_analytics`                                                                                                                |
 
-After reconciliation, rehearse against an isolated copy, apply only reviewed migrations using the CLI migration workflow, and repeat RLS tests. Do not upload local seed accounts or seed data to the hosted project by default. Never share a service-role key, database password, or access token in chat.
+### How a seat is sold exactly once
 
-## Verification and next step
+1. **Hold (10 minutes).** `reserve_seats` locks the requested seat rows in `seat_id` order (so overlapping requests can't deadlock) and claims them with one conditional `UPDATE ... WHERE status is free`. If fewer rows match than were requested, it raises an error and the whole transaction rolls back, including the reservation row. Locks last milliseconds and are never held while someone browses. A second fan doesn't wait in line: they get `SEAT_UNAVAILABLE` immediately after the first commit.
+2. **Pay without the lock.** `start_payment` creates a `PENDING` payment for the amount in the hold snapshot. Its idempotency key means a retry returns the same payment, never a second one.
+3. **Confirm.** The simulated gateway (`apps/web/src/app/api/payments/charge/route.ts`) calls `complete_payment` with the server-only secret key. In one transaction it marks the held seats `SOLD`, creates the order and one ticket per seat, and confirms the reservation. A replayed webhook returns the existing order.
+4. **Last line of defense.** `unique(event_id, seat_id)` on `tickets`, `unique(reservation_id)` and `unique(payment_id)` on `orders`, plus a `CHECK` that makes impossible seat states (held with no owner, sold with no reservation, blocked but booked) unrepresentable.
+5. **Ghost seats can't happen.** If the server dies mid-way, nothing commits. A hold whose deadline has passed reads as available everywhere immediately, even before the cleanup job runs. A payment that completes after its hold lapsed is recorded as `REFUNDED` and sells nothing.
 
-See `verification.md` for measured test results and query plans. No remote migration, production reset, paid feature, real email provider, or payment integration was performed. The next step is hosted-schema reconciliation, then Phase 2 Supabase adapters and organizer membership-aware UI. Reservation RPCs and checkout remain deferred until those foundations are verified.
+Phase 1's configuration trigger used to lock the venue row on **every** inventory update. That would have queued every booking at a venue behind every other one, so it now fires only for configuration columns.
 
-References: [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database functions](https://supabase.com/docs/guides/database/functions), [CLI configuration](https://supabase.com/docs/guides/local-development/cli/config), [database tests](https://supabase.com/docs/guides/database/testing).
+### Waiting room
+
+Organizers can turn on a lobby per event: N fans shop at once (`waiting_room_capacity`), each for `waiting_room_window_minutes`. Admission is FIFO, under a per-event advisory lock so a free slot can't be given out twice. **`reserve_seats` refuses fans who weren't admitted**, so skipping the lobby page doesn't skip the queue. Buying tickets or leaving frees a slot early. The seed turns this on for _City Sessions Demo_ (2 shoppers, 1 minute each, 4 fictional fans already in line), so a local account sees the line move within about 2 minutes.
+
+### Live seat map
+
+After any statement that changes booking state, a statement-level trigger broadcasts `{seatId, status}` on the public Realtime topic `event:<id>:seats`, one message per statement. Fan IDs, reservation IDs and prices are never included. Browsers apply the patch instantly, then refetch the snapshot. They also refetch on every reconnect and every 15 seconds, so a lost message can't leave a map wrong. A broadcast failure never rolls back a booking.
+
+### Deliberately not built: multi-region writes
+
+A second region that also sells seats would, during a network partition, let both sides sell the same seat (split-brain). Real ticketing systems keep **one writer per event's inventory**. Other regions can serve read-only copies (event pages, cached seat maps), but every hold and confirmation goes to the primary. To scale out later, partition the writer per event rather than replicating writes. This project keeps a single primary on purpose.
+
+### Tests
+
+- `tests/booking_test.sql` (pgTAP): permissions per role, all-or-nothing holds, expiry and reclaim, idempotent payments and webhooks, refunds after expiry, one ticket per seat, queue enforcement and capacity, organizer RPCs, broadcasts, and the cron schedule.
+- `scripts/concurrency-test.mjs` (local only) runs real concurrency over HTTP:
+  - 50 fans on 1 seat: exactly 1 winner;
+  - overlapping 2-seat requests: no double holds, no partial holds;
+  - 10 simultaneous webhooks: exactly 1 order.
+
+```sh
+pnpm dlx supabase@3.1.0 db reset --local --yes   # disposable local DB only
+pnpm dlx supabase@3.1.0 test db
+node scripts/concurrency-test.mjs                # RACE_FANS=200 for more
+```
+
+Run the app against local Supabase with `NEXT_PUBLIC_DATA_SOURCE=supabase` and the local publishable key in `apps/web/.env.local`. Put the local **secret** key in `SUPABASE_SECRET_KEY` (server-only, no `NEXT_PUBLIC_` prefix) so the simulated gateway can confirm payments.
+
+## Hosted project status (inspected 2026-11-18, read-only)
+
+The hosted project runs PostgreSQL 17.11, has no migration history, and has only `public.profiles`. That table has one extra `email` column, two own-row policies, and a name-only column grant. Three hosted triggers exist:
+
+- `ticketing_auth_user_created`: the legacy signup trigger;
+- `ticketing_auth_email_changed` and `ticketing_profile_email_from_auth`: email sync.
+
+The baseline migration now drops the legacy signup trigger, which would conflict with this baseline's trigger and validation, and keeps the email-sync triggers and the `email` column. `pgcrypto` and `pg_stat_statements` are installed, and `pg_cron` is available.
+
+**Nothing has been applied to the hosted project.** Deploy only after the local test suite passes:
+
+1. `pnpm dlx supabase@3.1.0 login`, then `pnpm dlx supabase@3.1.0 link --project-ref <your-ref>`.
+2. `pnpm dlx supabase@3.1.0 db push --dry-run` and review the list, then run `db push`.
+3. Don't push `seed.sql` to the hosted project. Create venues and events through the organizer screens.
+4. Set `NEXT_PUBLIC_DATA_SOURCE=supabase` and the hosted `SUPABASE_SECRET_KEY` (server-only) in the deployment environment.
+
+Never share a service-role key, database password, or access token in chat.
+
+## Verification
+
+See `verification.md`. Phase 1 results were measured. The Phase 2-4 database tests and the concurrency script are written but **have not been run yet**: Docker was unavailable when they were written. The frontend typecheck, unit tests and production build were run.
+
+References: [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database functions](https://supabase.com/docs/guides/database/functions), [Realtime broadcast from the database](https://supabase.com/docs/guides/realtime/broadcast), [pg_cron](https://supabase.com/docs/guides/database/extensions/pg_cron), [CLI configuration](https://supabase.com/docs/guides/local-development/cli/config), [database tests](https://supabase.com/docs/guides/database/testing).

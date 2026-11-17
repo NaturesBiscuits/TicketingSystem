@@ -1,9 +1,45 @@
-// Replace these adapters with REST implementations of services/contracts.
-export { eventsService } from "./events.service";
-export { seatsService } from "./seats.service";
-export { reservationsService } from "./reservations.service";
-export { ticketsService } from "./tickets.service";
+// Service facade. Components import from "@/services" and never know which
+// backend answers. NEXT_PUBLIC_DATA_SOURCE=supabase uses the real database
+// (Phase 2-4 migrations required); anything else keeps the browser-only mocks.
+import { eventsService as mockEvents } from "./events.service";
+import { seatsService as mockSeats } from "./seats.service";
+import { reservationsService as mockReservations } from "./reservations.service";
+import { ticketsService as mockTickets } from "./tickets.service";
+import { venuesService as mockVenues } from "./venues.service";
+import { organizerService as mockOrganizer } from "./organizer.service";
+import { availabilityService as mockAvailability } from "./availability.service";
+import { waitingRoomService as mockWaitingRoom } from "./waiting-room.service";
+import {
+  supabaseEventsService,
+  supabaseOrganizerService,
+  supabaseSeatsService,
+  supabaseVenuesService,
+} from "./supabase/catalog";
+import {
+  supabaseReservationsService,
+  supabaseTicketsService,
+} from "./supabase/booking";
+import {
+  supabaseAvailabilityService,
+  supabaseWaitingRoomService,
+} from "./supabase/live";
+
+export const dataSource =
+  process.env.NEXT_PUBLIC_DATA_SOURCE === "supabase" ? "supabase" : "mock";
+const live = dataSource === "supabase";
+
+export const eventsService = live ? supabaseEventsService : mockEvents;
+export const seatsService = live ? supabaseSeatsService : mockSeats;
+export const reservationsService = live
+  ? supabaseReservationsService
+  : mockReservations;
+export const ticketsService = live ? supabaseTicketsService : mockTickets;
+export const venuesService = live ? supabaseVenuesService : mockVenues;
+export const organizerService = live ? supabaseOrganizerService : mockOrganizer;
+export const availabilityService = live
+  ? supabaseAvailabilityService
+  : mockAvailability;
+export const waitingRoomService = live
+  ? supabaseWaitingRoomService
+  : mockWaitingRoom;
 export { authService } from "./auth.service";
-export { venuesService } from "./venues.service";
-export { organizerService } from "./organizer.service";
-export { availabilityService } from "./availability.service";

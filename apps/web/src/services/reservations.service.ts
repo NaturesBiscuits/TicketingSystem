@@ -1,5 +1,6 @@
 import type { ReservationsService } from "./contracts";
 import { APIError } from "./errors";
+import { decideCharge, declineMessages } from "@/lib/payments/test-cards";
 import { eventSeats } from "./mocks/selectors";
 import {
   activeUserId,
@@ -102,7 +103,7 @@ export const reservationsService: ReservationsService = {
     writeState(s, { type: "SEAT_RELEASED", eventId: r.eventId });
     return r;
   },
-  async confirmReservation(id, requestKey) {
+  async confirmReservation(id, requestKey, payment) {
     await latency();
     const scenario = consumeScenario();
     const s = getState();
@@ -133,6 +134,15 @@ export const reservationsService: ReservationsService = {
         "This reservation has already been confirmed. Check your orders.",
       );
     }
+    const charge = payment ? decideCharge(payment.cardNumber) : undefined;
+    if (charge === null)
+      throw new APIError("INVALID_REQUEST", "Enter a valid card number.");
+    if (charge?.outcome === "DECLINED")
+      throw new APIError(
+        "PAYMENT_DECLINED",
+        declineMessages[charge.failureCode ?? ""] ??
+          "Your payment was declined. Try another card.",
+      );
     if (
       r.status === "EXPIRED" ||
       Date.parse(r.expiresAt) <= Date.now() ||

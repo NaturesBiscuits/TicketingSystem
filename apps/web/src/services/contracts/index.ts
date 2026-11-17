@@ -6,11 +6,13 @@ import type {
   EventSeat,
   Order,
   PaginatedResponse,
+  PaymentMethod,
   Reservation,
   Ticket,
   User,
   Venue,
   VenueInput,
+  WaitingRoomState,
 } from "@/types/domain";
 
 export interface EventsService {
@@ -28,7 +30,20 @@ export interface ReservationsService {
   createReservation(eventId: string, seatIds: string[]): Promise<Reservation>;
   getReservation(id: string): Promise<Reservation>;
   cancelReservation(id: string): Promise<Reservation>;
-  confirmReservation(id: string, requestKey: string): Promise<Order>;
+  /**
+   * Pays for and confirms a hold. Retrying with the same requestKey is safe:
+   * it returns the same order instead of charging or booking twice.
+   */
+  confirmReservation(
+    id: string,
+    requestKey: string,
+    payment?: PaymentMethod,
+  ): Promise<Order>;
+}
+export interface WaitingRoomService {
+  getStatus(eventId: string): Promise<WaitingRoomState>;
+  join(eventId: string): Promise<WaitingRoomState>;
+  leave(eventId: string): Promise<void>;
 }
 export interface TicketsService {
   getUserTickets(): Promise<Ticket[]>;
@@ -51,7 +66,10 @@ export interface AuthService {
   updatePassword(password: string): Promise<void>;
 }
 export interface VenuesService {
+  /** Venues fans can browse (those hosting published events). */
   getVenues(): Promise<Venue[]>;
+  /** Venues the signed-in organizer may edit and schedule events at. */
+  getOrganizerVenues(): Promise<Venue[]>;
   saveVenue(input: VenueInput, id?: string): Promise<Venue>;
 }
 export interface OrganizerService {

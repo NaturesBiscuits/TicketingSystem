@@ -38,9 +38,25 @@ include the database policy checks, not browser-to-database network time.
 
 These are one local observation, not a latency guarantee, before/after optimization comparison, or high-volume benchmark. The seed has 768 physical seats and 1,536 inventory rows. PostgreSQL may correctly choose sequential scans for tiny tables. No claim of improved production response time is made. Network latency, concurrent clients, and hosted quotas were not measured.
 
-## Boundaries
+## Phases 2-4 (2026-11-18): written, database tests not yet run
 
-- No reservation RPC, reservation expiry engine, checkout, orders, tickets, realtime, or 100-user concurrency test has been implemented in Phase 1.
+| Check                                                                                 | Result                                           |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| Hosted schema inspected through a read-only connection                                | Done; see the hosted status in `README.md`       |
+| `pnpm typecheck`                                                                      | Passed                                           |
+| Vitest (mappers, error codes, test cards, lobby estimate, decline-and-retry checkout) | **15 files, 75 tests passed**                    |
+| `pnpm build` with `NEXT_PUBLIC_DATA_SOURCE=supabase`                                  | Passed                                           |
+| Secret-key code absent from browser bundles (`.next/static` searched)                 | Passed                                           |
+| Five new migrations applied to a fresh local database                                 | **Not run**: Docker Desktop was not running      |
+| `tests/booking_test.sql` and the updated Phase 1 suite                                | **Not run**                                      |
+| `scripts/concurrency-test.mjs`                                                        | **Not run**                                      |
+| Hosted deployment                                                                     | **Not done**: the hosted connection is read-only |
+
+The migrations and tests were reviewed by reading them, not by running them. Treat them as unverified until `supabase test db` and the concurrency script pass locally. Record those results here.
+
+## Phase 1 boundaries
+
+- No reservation RPC, reservation expiry engine, checkout, orders, tickets, realtime, or 100-user concurrency test has been implemented in Phase 1 (added in Phases 2-4 above).
 - Blocked fixture seats are configuration exclusions, not sales or holds.
 - Frontend event/venue/booking adapters are unchanged mocks. Generated database types are ready for Phase 2 and are not yet wired into those adapters.
 - Existing browser journeys were not rerun for this SQL-only phase; the 59 existing unit tests and TypeScript check were rerun.

@@ -1,6 +1,6 @@
 # Ticketing frontend
 
-A Next.js App Router frontend for an event ticketing platform. Authentication and account profiles use Supabase Auth and the `public.profiles` table. Discovery, seating, reservations, checkout, tickets, and organizer tools still use typed asynchronous mock services. There is no booking backend or real payment integration yet.
+A Next.js App Router frontend for an event ticketing platform. Authentication and account profiles use Supabase Auth and the `public.profiles` table. Discovery, seating, reservations, checkout, tickets, and organizer tools run either on typed browser-only mocks (default) or on the Supabase booking backend (`NEXT_PUBLIC_DATA_SOURCE=supabase`). Payments are always simulated; no real payment provider is involved.
 
 ## Run locally
 
@@ -55,6 +55,8 @@ For an organizer test account, create a confirmed Auth user, then promote that s
 | `/`                                                                                       | Homepage, search, featured/upcoming events, categories, venues                 |
 | `/events`                                                                                 | Name/category/date/city filters, date/price sorting, pagination                |
 | `/events/[eventId]`                                                                       | Event details, live mock availability, seat map, booking summary               |
+| `/events/[eventId]/queue`                                                                 | Waiting room (lobby) for high-demand events (Supabase mode)                    |
+| `/api/payments/charge`                                                                    | Simulated payment gateway and webhook (server route, Supabase mode)            |
 | `/venues`                                                                                 | Venue details and seating previews                                             |
 | `/checkout/[reservationId]`                                                               | Held seats, timestamp-based countdown, mock confirmation/cancellation          |
 | `/orders/[orderId]/confirmation`                                                          | Confirmed order and ticket links                                               |
@@ -115,17 +117,25 @@ Scenarios are one-shot and held in memory. Production hides these controls unles
 
 Normal confirmation is idempotent for the same reservation/request key, including a retry after refresh. A different request key after confirmation returns a duplicate error. Synchronous UI guards and pending states block repeated reserve/confirm submissions. Expired/cancelled holds cannot be confirmed. A venue with active or confirmed mock reservations cannot have its layout rewritten; an event with bookings cannot change venue. Existing reservation items retain their original prices.
 
-## Connect the booking backend later
+## The real booking backend (Supabase)
 
-Phase 1 now has a versioned database foundation, local fixtures, and RLS/constraint tests. See [the Supabase development guide](supabase/README.md) for setup, schema decisions, verification, and the read-only hosted preflight. The frontend services below still use mocks; database migrations have not been applied to the hosted project.
+Set `NEXT_PUBLIC_DATA_SOURCE=supabase` to switch every service in `services/index.ts` from the mocks to `services/supabase/*`. Components and the `APIError` codes stay the same. You need:
 
-1. Implement `services/contracts` with a centralized authenticated REST client and swap facade exports in `services/index.ts`. Keep `APIError` codes stable for the UI.
-2. Make the backend authoritative for availability, reservation ownership, expiry, totals, and idempotent confirmation. Use atomic database reservation operations; client selection does not guarantee a hold.
-3. Forward and validate the Supabase access token in the backend. Use its verified user ID for reservation/order ownership and enforce profile roles. Supabase Auth/profile integration is already implemented; current organizer visibility does not authorize real booking operations.
-4. Replace `availabilityService` with a Supabase Realtime adapter implementing `SeatAvailabilitySubscription`. Hold/release/sold/expiry messages invalidate the query snapshot. **On reconnect, always fetch a new authoritative snapshot.** Do not reconstruct state solely from deltas.
-5. Add real payment/order state transitions and backend concurrency tests in the backend phase.
+- the migrations applied ([Supabase guide](supabase/README.md));
+- `SUPABASE_SECRET_KEY` in `.env.local`. It's server-only and used by the simulated payment gateway.
 
-The current subscription listens for local changes, tab storage events, and browser reconnection. The UI also polls seat availability every 15 seconds and active reservations every 5 seconds. These are mock update demonstrations, not a real Realtime connection.
+What changes in that mode:
+
+- **Seat holds are real and race-proof.** Two fans clicking the same seat at the same instant: exactly one gets it, and the other immediately sees "just taken". Multi-seat holds are all-or-nothing. Holds expire after 10 minutes, even if no cleanup job runs.
+- **Checkout uses a simulated gateway.** Pick a test card: approve, decline, insufficient funds, reply lost, or duplicate webhook. Every retry uses an idempotency key, so a lost reply or a double-fired webhook still yields exactly one order and one ticket per seat.
+- **The seat map is live.** Supabase Realtime broadcasts seat changes; the map updates instantly and resyncs after every reconnect.
+- **Waiting room** for high-demand events (`/events/[id]/queue`). Fans join a first-come, first-served lobby and are let in a few at a time. The database refuses holds from fans who skipped the line.
+- **Organizer tools write to the database.** Venues, events, pricing and the waiting-room settings use atomic database functions. Analytics are aggregated in the database.
+- Reserving, checkout and tickets require signing in. Sign-in returns you to the page you came from.
+
+How it works, the guarantees, and why multi-region writes were left out on purpose: [supabase/README.md](supabase/README.md#phases-2-4-the-booking-engine). Not yet built: signed QR tickets and organizer check-in (next step).
+
+In mock mode, the subscription listens for local changes, tab storage events, and browser reconnection. The UI also polls seat availability every 15 seconds and active reservations every 5 seconds.
 
 ## Design and accessibility
 
@@ -137,4 +147,4 @@ Native keyboard-operable seat buttons expose selection with `aria-pressed`; held
 
 Vitest/RTL covers Supabase auth success/errors, confirmation-required signup, trusted profile roles, name-only updates, password recovery, login UI, and the existing booking behaviors. These tests stub Supabase and do not create remote accounts. Playwright covers invalid login, confirmation-required signup, invalid email links, and the primary mock booking journeys. Browser auth tests intercept Supabase responses and require the public URL/key to be configured. The organizer journey requires `E2E_ORGANIZER_EMAIL` and `E2E_ORGANIZER_PASSWORD` environment variables for a confirmed Organizer/Admin test account; otherwise it is skipped. Keep those credentials out of committed files.
 
-Real concurrent database booking tests belong to the future backend implementation.
+Unit tests also cover the Supabase row mappers, database error-code mapping, the simulated test cards, the lobby wait estimate, and decline-then-retry checkout. Database guarantees (concurrency, holds, payments, waiting room) are tested in `supabase/tests/booking_test.sql` and `scripts/concurrency-test.mjs`. See `supabase/verification.md` for what has been run.

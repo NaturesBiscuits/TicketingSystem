@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEvent, useVenues } from "@/hooks/queries";
+import { useEvent, useOrganizerVenues } from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
 import { eventsService } from "@/services";
 import type { EventListing, Venue } from "@/types/domain";
@@ -26,7 +26,7 @@ import { eventSchema, type EventFormValues } from "../schemas";
 
 export function EventEditor({ eventId }: { eventId?: string }) {
   const event = useEvent(eventId ?? ""),
-    venues = useVenues();
+    venues = useOrganizerVenues();
   if (venues.isPending || (eventId && event.isPending))
     return <PageSkeleton cards={2} />;
   if (venues.isError || (eventId && event.isError))
@@ -69,10 +69,13 @@ function EventEditorForm({
             .slice(0, 16)
         : "",
       venueId: event?.venueId ?? venues[0]?.id ?? "",
-      status: event?.status ?? "DRAFT",
+      status: event?.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
       poster: event?.poster ?? "orange",
       featured: event?.featured ?? false,
       prices: {},
+      waitingRoomEnabled: event?.waitingRoom?.enabled ?? false,
+      waitingRoomCapacity: event?.waitingRoom?.capacity ?? 50,
+      waitingRoomWindowMinutes: event?.waitingRoom?.windowMinutes ?? 15,
     },
   });
   const venueId = form.watch("venueId"),
@@ -96,10 +99,22 @@ function EventEditorForm({
   }, [venue, event, form]);
   const mutation = useMutation({
     mutationFn: (values: EventFormValues) => {
-      const { prices, startsAt, ...rest } = values;
+      const {
+        prices,
+        startsAt,
+        waitingRoomEnabled,
+        waitingRoomCapacity,
+        waitingRoomWindowMinutes,
+        ...rest
+      } = values;
       return eventsService.saveEvent(
         {
           ...rest,
+          waitingRoom: {
+            enabled: waitingRoomEnabled,
+            capacity: waitingRoomCapacity,
+            windowMinutes: waitingRoomWindowMinutes,
+          },
           startsAt: new Date(`${startsAt}:00+08:00`).toISOString(),
           sectionPrices: Object.fromEntries(
             Object.entries(prices).map(([id, value]) => [
@@ -246,6 +261,52 @@ function EventEditorForm({
                 />
               </FormField>
             ))}
+          </div>
+        </div>
+        <div className="editor-section">
+          <h2>WAITING ROOM</h2>
+          <p className="fine-print">
+            For on-sale rushes. Fans join a first-come, first-served lobby and
+            are let in a few at a time, so the seat map never melts down. The
+            server enforces it: nobody can hold seats without being admitted.
+          </p>
+          <label>
+            <input type="checkbox" {...form.register("waitingRoomEnabled")} />{" "}
+            Send fans through the lobby
+          </label>
+          <div className="form-row">
+            <FormField
+              id="waiting-room-capacity"
+              label="Fans shopping at once"
+              error={errors.waitingRoomCapacity?.message}
+            >
+              <Input
+                id="waiting-room-capacity"
+                type="number"
+                min={1}
+                max={10000}
+                {...form.register("waitingRoomCapacity", {
+                  valueAsNumber: true,
+                })}
+                aria-invalid={!!errors.waitingRoomCapacity}
+              />
+            </FormField>
+            <FormField
+              id="waiting-room-window"
+              label="Shopping time per fan (minutes)"
+              error={errors.waitingRoomWindowMinutes?.message}
+            >
+              <Input
+                id="waiting-room-window"
+                type="number"
+                min={1}
+                max={60}
+                {...form.register("waitingRoomWindowMinutes", {
+                  valueAsNumber: true,
+                })}
+                aria-invalid={!!errors.waitingRoomWindowMinutes}
+              />
+            </FormField>
           </div>
         </div>
         <div className="form-row">

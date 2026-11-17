@@ -36,8 +36,9 @@ port = 54324
 [storage]
 enabled = false
 
+# Live seat-map broadcasts (Phase 4).
 [realtime]
-enabled = false
+enabled = true
 
 [edge_runtime]
 enabled = false

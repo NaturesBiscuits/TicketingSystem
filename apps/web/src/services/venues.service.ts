@@ -6,6 +6,10 @@ export const venuesService: VenuesService = {
     await latency();
     return getState().venues;
   },
+  async getOrganizerVenues() {
+    await latency();
+    return getState().venues;
+  },
   async saveVenue(input, id) {
     await latency();
     const s = getState();

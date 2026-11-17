@@ -48,9 +48,37 @@ export interface Event {
   venueId: string;
   organizerId: string;
   featured: boolean;
-  status: "PUBLISHED" | "DRAFT";
+  status: "PUBLISHED" | "DRAFT" | "CANCELLED" | "COMPLETED";
   poster: "orange" | "ink" | "sage" | "rose";
   sectionPrices: Record<string, number>;
+  /** High-demand events admit a limited number of shoppers at a time. */
+  waitingRoom?: WaitingRoomSettings;
+}
+export interface WaitingRoomSettings {
+  enabled: boolean;
+  /** Fans allowed to shop at the same time. */
+  capacity: number;
+  /** How long an admitted fan may shop before their slot is released. */
+  windowMinutes: number;
+}
+export type QueueStatus =
+  | "NOT_JOINED"
+  | "WAITING"
+  | "ADMITTED"
+  | "COMPLETED"
+  | "EXPIRED"
+  | "LEFT";
+export interface WaitingRoomState {
+  enabled: boolean;
+  status: QueueStatus;
+  /** 1 = next to be admitted. Only while WAITING. */
+  position: number | null;
+  waiting: number;
+  shopping: number;
+  capacity: number;
+  windowMinutes: number;
+  admittedUntil: string | null;
+  serverTime: string;
 }
 export interface EventListing extends Event {
   venue: Venue;
@@ -89,6 +117,10 @@ export interface Order {
   status: "CONFIRMED";
   ticketIds: string[];
   requestKey: string;
+}
+/** Simulated card used at checkout. Only the last four digits are kept. */
+export interface PaymentMethod {
+  cardNumber: string;
 }
 export interface Ticket {
   id: string;
@@ -131,6 +163,8 @@ export interface Analytics {
   reservationCounts: { label: string; count: number }[];
 }
 export type AvailabilityUpdate = {
+  /** Optional instant patch; the snapshot is still refetched afterwards. */
+  changes?: { seatId: string; status: SeatStatus }[];
   type:
     | "SEAT_HELD"
     | "SEAT_RELEASED"

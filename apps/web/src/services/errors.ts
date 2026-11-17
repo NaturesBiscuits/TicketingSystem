@@ -5,7 +5,11 @@ export type APIErrorCode =
   | "NETWORK_ERROR"
   | "INVALID_REQUEST"
   | "DUPLICATE_CONFIRMATION"
-  | "STORAGE_ERROR";
+  | "STORAGE_ERROR"
+  | "UNAUTHENTICATED"
+  | "QUEUE_REQUIRED"
+  | "PAYMENT_DECLINED"
+  | "PAYMENT_UNCONFIRMED";
 export class APIError extends Error {
   constructor(
     public code: APIErrorCode,

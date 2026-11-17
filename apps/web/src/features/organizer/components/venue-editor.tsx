@@ -5,7 +5,7 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { venuesService } from "@/services";
-import { useVenues } from "@/hooks/queries";
+import { useOrganizerVenues } from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
 import type { Venue } from "@/types/domain";
 import { PageHeading } from "@/components/shared/page-heading";
@@ -24,7 +24,7 @@ import { majorToMinor, minorToInput, pricePattern } from "@/lib/currency";
 import { venueSchema, type VenueFormValues } from "../schemas";
 
 export function OrganizerVenuesPage() {
-  const query = useVenues();
+  const query = useOrganizerVenues();
   const [editing, setEditing] = useState<string | "new" | null>(null);
   if (query.isPending) return <PageSkeleton cards={2} />;
   if (query.isError)
