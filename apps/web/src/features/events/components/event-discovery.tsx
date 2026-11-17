@@ -15,6 +15,7 @@ import { PageHeading } from "@/components/shared/page-heading";
 import type { EventFilters } from "@/types/domain";
 import { categories } from "@/constants/events";
 import { EventCard } from "./event-card";
+import { CategoryStrip } from "./category-strip";
 
 export function EventDiscovery() {
   const params = useSearchParams();
@@ -76,21 +77,12 @@ export function EventDiscovery() {
           </select>
         </label>
       </div>
-      <div className="category-filters" aria-label="Event categories">
-        {["All", ...categories].map((category) => (
-          <Button
-            key={category}
-            variant={filters.category === category ? "default" : "ghost"}
-            size="sm"
-            aria-pressed={filters.category === category}
-            onClick={() =>
-              update({ category: category as EventFilters["category"] })
-            }
-          >
-            {category === "All" ? "All events" : category}
-          </Button>
-        ))}
-      </div>
+      <CategoryStrip
+        eyebrow="BROWSE BY CATEGORY"
+        className="category-strip-filters"
+        active={filters.category}
+        onSelect={(category) => update({ category })}
+      />
       <div className="discovery-filters">
         <span className="filter-label">
           <SlidersHorizontal size={16} />

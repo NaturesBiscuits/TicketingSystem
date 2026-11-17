@@ -8,7 +8,7 @@ import { routes } from "@/constants/routes";
 import { EventCard } from "./event-card";
 import { EventPoster } from "./event-poster";
 import { EventSearch } from "./event-search";
-import { categories } from "@/constants/events";
+import { CategoryStrip } from "./category-strip";
 export function HomePage() {
   const events = useEvents({ pageSize: 30 }),
     venues = useVenues();
@@ -73,21 +73,7 @@ export function HomePage() {
       <div className="container">
         <EventSearch />
       </div>
-      <section
-        className="category-strip container"
-        aria-label="Browse by category"
-      >
-        <span className="eyebrow">YOUR KIND OF LIVE</span>
-        <div>
-          {categories.map((category, i) => (
-            <Link key={category} href={`${routes.events}?category=${category}`}>
-              <span className="category-number">0{i + 1}</span>
-              {category}
-              <ArrowUpRight size={19} />
-            </Link>
-          ))}
-        </div>
-      </section>
+      <CategoryStrip eyebrow="YOUR KIND OF LIVE" className="container" />
       <section className="container section">
         <div className="section-heading">
           <div>

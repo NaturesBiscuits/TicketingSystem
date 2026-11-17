@@ -1,15 +1,19 @@
 "use client";
-import { useEffect } from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, DoorOpen, RefreshCw, Ticket } from "lucide-react";
 import type { EventListing } from "@/types/domain";
 import { useBookingStore } from "@/stores/booking.store";
-import { keys, useSeatAvailability, useWaitingRoom } from "@/hooks/queries";
+import {
+  keys,
+  useSeatAvailability,
+  useUser,
+  useWaitingRoom,
+} from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
 import { dataSource, reservationsService } from "@/services";
-import { APIError } from "@/services/errors";
+import { isSignedOut } from "@/services/errors";
 import { useReservationClock } from "@/features/reservations/hooks/use-reservation-clock";
 import { routes } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
@@ -20,6 +24,7 @@ import {
 } from "@/components/shared/states";
 import { ReservationSummary } from "@/features/reservations/components/reservation-summary";
 import { SeatMap } from "./seat-map";
+import { JoinQueueDialog, SignInToReserveDialog } from "./booking-dialogs";
 export function SeatSelection({ event }: { event: EventListing }) {
   const router = useRouter(),
     client = useQueryClient(),
@@ -30,6 +35,10 @@ export function SeatSelection({ event }: { event: EventListing }) {
   const queued = dataSource === "supabase" && !!event.waitingRoom?.enabled;
   const room = useWaitingRoom(event.id, queued);
   const admitted = !queued || room.data?.status === "ADMITTED";
+  const user = useUser();
+  const signedOut = dataSource === "supabase" && user.isSuccess && !user.data;
+  const [signInOpen, setSignInOpen] = useState(false);
+  const [queueOpen, setQueueOpen] = useState(false);
   const { eventId, selectedSeatIds, toggleSeat, reconcile, clear } =
     useBookingStore();
   const selected = eventId === event.id ? selectedSeatIds : [];
@@ -49,7 +58,9 @@ export function SeatSelection({ event }: { event: EventListing }) {
       client.setQueryData(keys.reservation(reservation.id), reservation);
       router.push(routes.checkout(reservation.id));
     },
-    onError: () => {
+    onError: (error) => {
+      // Signed out (or the session lapsed): say so front and center.
+      if (isSignedOut(error)) setSignInOpen(true);
       void client.invalidateQueries({ queryKey: keys.seats(event.id) });
       void client.invalidateQueries({ queryKey: keys.waitingRoom(event.id) });
     },
@@ -90,8 +101,8 @@ export function SeatSelection({ event }: { event: EventListing }) {
             {room.data?.capacity ?? event.waitingRoom?.capacity} at a time. Look
             around the map, then join the lobby to hold seats.
           </p>
-          <Button asChild size="sm">
-            <Link href={routes.queue(event.id)}>Join the queue</Link>
+          <Button size="sm" onClick={() => setQueueOpen(true)}>
+            Join the queue
           </Button>
         </div>
       )}
@@ -142,22 +153,13 @@ export function SeatSelection({ event }: { event: EventListing }) {
                 You’ve reached the 8-seat limit.
               </p>
             )}
-            <InlineError error={reserve.error} />
-            {reserve.error instanceof APIError &&
-              reserve.error.code === "UNAUTHENTICATED" && (
-                <Link
-                  className="text-link"
-                  href={routes.loginNext(`${routes.event(event.id)}#seats`)}
-                >
-                  Sign in to reserve
-                </Link>
-              )}
+            <InlineError
+              error={isSignedOut(reserve.error) ? null : reserve.error}
+            />
             {!admitted ? (
-              <Button asChild className="full-width">
-                <Link href={routes.queue(event.id)}>
-                  Join the queue
-                  <ArrowRight size={18} />
-                </Link>
+              <Button className="full-width" onClick={() => setQueueOpen(true)}>
+                Join the queue
+                <ArrowRight size={18} />
               </Button>
             ) : (
               <Button
@@ -168,11 +170,15 @@ export function SeatSelection({ event }: { event: EventListing }) {
                   isPast ||
                   event.status !== "PUBLISHED"
                 }
-                onClick={() =>
+                onClick={() => {
+                  if (signedOut) {
+                    setSignInOpen(true);
+                    return;
+                  }
                   void exclusive(() =>
                     reserve.mutateAsync().catch(() => undefined),
-                  )
-                }
+                  );
+                }}
               >
                 {reserve.isPending
                   ? "Requesting hold…"
@@ -198,6 +204,24 @@ export function SeatSelection({ event }: { event: EventListing }) {
             )}
           </aside>
         </div>
+      )}
+      <SignInToReserveDialog
+        open={signInOpen}
+        onOpenChange={setSignInOpen}
+        eventId={event.id}
+      />
+      {queued && (
+        <JoinQueueDialog
+          open={queueOpen}
+          onOpenChange={setQueueOpen}
+          eventId={event.id}
+          eventTitle={event.title}
+          capacity={room.data?.capacity ?? event.waitingRoom?.capacity ?? 1}
+          windowMinutes={
+            room.data?.windowMinutes ?? event.waitingRoom?.windowMinutes ?? 1
+          }
+          signedIn={!signedOut}
+        />
       )}
     </section>
   );
