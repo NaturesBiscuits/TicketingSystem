@@ -117,6 +117,8 @@ Normal confirmation is idempotent for the same reservation/request key, includin
 
 ## Connect the booking backend later
 
+Phase 1 now has a versioned database foundation, local fixtures, and RLS/constraint tests. See [the Supabase development guide](supabase/README.md) for setup, schema decisions, verification, and the read-only hosted preflight. The frontend services below still use mocks; database migrations have not been applied to the hosted project.
+
 1. Implement `services/contracts` with a centralized authenticated REST client and swap facade exports in `services/index.ts`. Keep `APIError` codes stable for the UI.
 2. Make the backend authoritative for availability, reservation ownership, expiry, totals, and idempotent confirmation. Use atomic database reservation operations; client selection does not guarantee a hold.
 3. Forward and validate the Supabase access token in the backend. Use its verified user ID for reservation/order ownership and enforce profile roles. Supabase Auth/profile integration is already implemented; current organizer visibility does not authorize real booking operations.
