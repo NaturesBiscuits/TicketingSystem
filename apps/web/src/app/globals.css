@@ -2456,9 +2456,6 @@ button.seat-selected:hover {
 }
 
 /* Wishlist heart */
-.event-card {
-  position: relative;
-}
 .wishlist-toggle {
   display: inline-flex;
   align-items: center;
@@ -2472,15 +2469,6 @@ button.seat-selected:hover {
     color 0.15s,
     border-color 0.15s,
     transform 0.15s;
-}
-.event-card > .wishlist-toggle {
-  position: absolute;
-  top: var(--space-3);
-  right: var(--space-3);
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 999px;
-  box-shadow: 0 2px 10px rgb(33 30 27 / 0.12);
 }
 .wishlist-toggle:hover {
   color: var(--primary);
@@ -2506,8 +2494,15 @@ button.seat-selected:hover {
   font-weight: 700;
   font-size: var(--text-sm);
 }
-.wishlist-saved {
-  margin-top: var(--space-2);
+.wishlist-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.wishlist-meta .wishlist-toggle-full {
+  margin-top: 0;
 }
 
 /* My tickets when signed out: blurred, fading preview behind a prompt */

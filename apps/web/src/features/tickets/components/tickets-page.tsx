@@ -18,6 +18,7 @@ import { EventCard } from "@/features/events/components/event-card";
 import { useTicketHistory } from "../hooks/use-ticket-history";
 import { DemoDataNotice } from "./demo-data-notice";
 import { TicketCard } from "./ticket-card";
+import { WishlistButton } from "@/features/wishlist/components/wishlist-button";
 
 type Tab = "upcoming" | "past" | "wishlist";
 const tabs: { id: Tab; label: string }[] = [
@@ -93,10 +94,19 @@ function TicketTabs() {
             {wishlist.data.map((item) => (
               <div key={item.eventId}>
                 <EventCard event={item.event} />
-                <p className="fine-print wishlist-saved">
-                  Saved{" "}
-                  <time dateTime={item.savedAt}>{shortDate(item.savedAt)}</time>
-                </p>
+                <div className="wishlist-meta">
+                  <p className="fine-print">
+                    Saved{" "}
+                    <time dateTime={item.savedAt}>
+                      {shortDate(item.savedAt)}
+                    </time>
+                  </p>
+                  <WishlistButton
+                    eventId={item.eventId}
+                    eventTitle={item.event.title}
+                    variant="full"
+                  />
+                </div>
               </div>
             ))}
           </div>
