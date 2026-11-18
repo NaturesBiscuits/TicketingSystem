@@ -48,7 +48,7 @@ Signup opens `/verify-email` when confirmation is required. Users enter the emai
 
 To verify manually: create an account at `/register`, enter the emailed code at `/verify-email`, edit your name at `/profile`, reload, sign out, and sign back in. Also test an incorrect code, expiry, resending after 60 seconds, and password recovery. Check Authentication → Users and Table Editor → profiles for the new account. An HTTP 401 or invalid API key error still requires correcting the project URL/key; frontend setup cannot bypass it.
 
-For an organizer test account, create a confirmed Auth user, then promote that specific profile through the trusted SQL Editor. Public registration always creates a Customer. Organizer event editing is still a local mock demonstration; database/API authorization for event management belongs to the booking backend phase.
+For an organizer test account, create a confirmed Auth user, then promote that specific profile through the trusted SQL Editor. Public registration always creates a Customer. In Supabase mode, organizer venue and event editing writes to the database through atomic functions that check organizer membership; in demo mode it edits local mock data.
 
 ## Routes
 
@@ -80,7 +80,7 @@ For an organizer test account, create a confirmed Auth user, then promote that s
 3. Choose **Reserve seats**. The service checks current mock availability before creating a 10-minute hold.
 4. Refresh checkout: the original `expiresAt` remains in browser storage.
 5. Confirm the simulated payment, or cancel to release the seats.
-6. Open **My tickets** and **View ticket**. The QR is explicitly a placeholder.
+6. Open **My tickets** and **View ticket**. In Supabase mode the QR is a real door pass that an organizer can scan at `/organizer/check-in`; in demo mode it is marked as a demo pass.
 
 Booking still works as a guest demo customer and uses local browser data independently of Supabase account profiles. Demo orders and tickets are not real account records or protected booking data. Supabase sign-in uses real credentials; Organizer and Admin profiles open the organizer workspace. Passwords are handled by Supabase Auth and are never written to the mock state.
 
