@@ -1,5 +1,7 @@
 import type {
   Analytics,
+  CheckInResult,
+  CheckInSummary,
   EventFilters,
   EventInput,
   EventListing,
@@ -9,6 +11,7 @@ import type {
   PaymentMethod,
   Reservation,
   Ticket,
+  TicketPass,
   User,
   Venue,
   VenueInput,
@@ -57,6 +60,13 @@ export interface TicketsService {
   getUserTickets(): Promise<Ticket[]>;
   getOrders(): Promise<Order[]>;
   getOrder(id: string): Promise<Order>;
+  /** The owner's door pass (QR payload). */
+  getTicketPass(ticketId: string): Promise<TicketPass>;
+}
+export interface CheckInService {
+  /** Redeem a pass at a gate. Exactly one scan of a ticket is ever ADMITTED. */
+  scan(eventId: string, code: string, gate: string): Promise<CheckInResult>;
+  getSummary(eventId: string): Promise<CheckInSummary>;
 }
 export interface AuthService {
   getUser(): Promise<User | null>;

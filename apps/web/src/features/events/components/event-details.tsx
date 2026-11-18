@@ -1,11 +1,18 @@
 "use client";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays, MapPin, Ticket } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  FlaskConical,
+  MapPin,
+  Ticket,
+} from "lucide-react";
 import { useEvent } from "@/hooks/queries";
 import { money, dateTime } from "@/lib/utils";
 import { routes } from "@/constants/routes";
 import { ErrorState, PageSkeleton } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EventPoster } from "./event-poster";
 import { SeatSelection } from "@/features/seating/components/seat-selection";
 import { MockControls } from "@/features/reservations/components/mock-controls";
@@ -40,6 +47,20 @@ export function EventDetails({
         <ArrowLeft size={16} />
         All events
       </Link>
+      {e.sandbox && (
+        <div className="lobby-banner sandbox-banner" role="note">
+          <FlaskConical size={22} aria-hidden="true" />
+          <p>
+            <strong>This is the Concurrency Lab’s sandbox.</strong> Lab bots
+            race for these seats, and everything held, bought or scanned here is
+            wiped at the start of every run. Grab a seat while a race is on and
+            see who wins.
+          </p>
+          <Button size="sm" asChild>
+            <Link href={routes.lab}>Open the lab</Link>
+          </Button>
+        </div>
+      )}
       {cancelled && (
         <p role="status" className="feedback feedback-success">
           Reservation cancelled. Your seats have been released.

@@ -23,4 +23,20 @@ export const ticketsService: TicketsService = {
     if (!order) throw new APIError("NOT_FOUND", "Order not found.");
     return order;
   },
+  async getTicketPass(ticketId) {
+    await latency();
+    const s = getState();
+    const ticket = s.tickets.find(
+      (t) => t.id === ticketId && t.userId === activeUserId(s),
+    );
+    if (!ticket) throw new APIError("NOT_FOUND", "Ticket not found.");
+    // Browser-only demo data has no server secret, so the pass says so.
+    return {
+      code: `DEMO.${ticket.id}`,
+      status: ticket.status,
+      usedAt: ticket.usedAt ?? null,
+      gate: ticket.checkedInGate ?? null,
+      demo: true,
+    };
+  },
 };

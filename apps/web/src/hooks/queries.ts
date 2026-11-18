@@ -27,6 +27,9 @@ export const keys = {
   waitingRoom: (id: string) => ["waiting-room", id] as const,
   wishlist: ["wishlist"] as const,
   tickets: ["tickets"] as const,
+  ticketPass: (id: string) => ["tickets", id, "pass"] as const,
+  checkIn: (eventId: string) => ["check-in", eventId] as const,
+  lab: ["lab"] as const,
   orders: ["orders"] as const,
   organizer: ["organizer"] as const,
 };

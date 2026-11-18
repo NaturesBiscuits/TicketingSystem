@@ -1,5 +1,7 @@
 # Ticketing frontend
 
+[![CI](https://github.com/NaturesBiscuits/TicketingSystem/actions/workflows/ci.yml/badge.svg)](https://github.com/NaturesBiscuits/TicketingSystem/actions/workflows/ci.yml)
+
 A Next.js App Router frontend for an event ticketing platform. Authentication and account profiles use Supabase Auth and the `public.profiles` table. Discovery, seating, reservations, checkout, tickets, and organizer tools run either on typed browser-only mocks (default) or on the Supabase booking backend (`NEXT_PUBLIC_DATA_SOURCE=supabase`). Payments are always simulated; no real payment provider is involved.
 
 ## Run locally
@@ -50,23 +52,26 @@ For an organizer test account, create a confirmed Auth user, then promote that s
 
 ## Routes
 
-| Route                                                                                     | Purpose                                                                        |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `/`                                                                                       | Homepage, search, featured/upcoming events, categories, venues                 |
-| `/events`                                                                                 | Name/category/date/city filters, date/price sorting, pagination                |
-| `/events/[eventId]`                                                                       | Event details, live mock availability, seat map, booking summary               |
-| `/events/[eventId]/queue`                                                                 | Waiting room (lobby) for high-demand events (Supabase mode)                    |
-| `/api/payments/charge`                                                                    | Simulated payment gateway and webhook (server route, Supabase mode)            |
-| `/venues`                                                                                 | Venue details and seating previews                                             |
-| `/checkout/[reservationId]`                                                               | Held seats, timestamp-based countdown, mock confirmation/cancellation          |
-| `/orders/[orderId]/confirmation`                                                          | Confirmed order and ticket links                                               |
-| `/my-tickets`                                                                             | Upcoming/past tickets, details, QR placeholder                                 |
-| `/orders`                                                                                 | Order history                                                                  |
-| `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/profile` | Supabase authentication, code confirmation, password recovery, profile editing |
-| `/organizer/dashboard`                                                                    | Sales overview, reservation statistics, basic charts                           |
-| `/organizer/events`, `/organizer/events/new`, `/organizer/events/[eventId]/edit`          | Event listing, creation/editing, per-section pricing, seating preview          |
-| `/organizer/venues`                                                                       | Venue creation/configuration, sections, rows, seats, prices                    |
-| `/organizer/analytics`                                                                    | Sales and reservation analytics with accessible data table                     |
+| Route                                                                                     | Purpose                                                                                                                        |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `/`                                                                                       | Homepage, search, featured/upcoming events, categories, venues                                                                 |
+| `/events`                                                                                 | Name/category/date/city filters, date/price sorting, pagination                                                                |
+| `/events/[eventId]`                                                                       | Event details, live mock availability, seat map, booking summary                                                               |
+| `/events/[eventId]/queue`                                                                 | Waiting room (lobby) for high-demand events (Supabase mode)                                                                    |
+| `/lab`                                                                                    | Concurrency Lab: send up to 100 simultaneous bots at the real booking engine and see the database audit itself (Supabase mode) |
+| `/api/lab/run`                                                                            | Lab runner (server route; drives the bots with the server-only key)                                                            |
+| `/api/payments/charge`                                                                    | Simulated payment gateway and webhook (server route, Supabase mode)                                                            |
+| `/venues`                                                                                 | Venue details and seating previews                                                                                             |
+| `/checkout/[reservationId]`                                                               | Held seats, timestamp-based countdown, mock confirmation/cancellation                                                          |
+| `/orders/[orderId]/confirmation`                                                          | Confirmed order and ticket links                                                                                               |
+| `/my-tickets`                                                                             | Upcoming/past tickets, wishlist, QR door passes                                                                                |
+| `/orders`                                                                                 | Order history                                                                                                                  |
+| `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password`, `/profile` | Supabase authentication, code confirmation, password recovery, profile editing                                                 |
+| `/organizer/dashboard`                                                                    | Sales overview, reservation statistics, basic charts                                                                           |
+| `/organizer/events`, `/organizer/events/new`, `/organizer/events/[eventId]/edit`          | Event listing, creation/editing, per-section pricing, seating preview                                                          |
+| `/organizer/venues`                                                                       | Venue creation/configuration, sections, rows, seats, prices                                                                    |
+| `/organizer/check-in`                                                                     | Door scanner: paste or camera-scan a pass, race two gates, live check-in log                                                   |
+| `/organizer/analytics`                                                                    | Sales and reservation analytics with accessible data table                                                                     |
 
 ## Try a booking
 
@@ -129,11 +134,14 @@ What changes in that mode:
 - **Seat holds are real and race-proof.** Two fans clicking the same seat at the same instant: exactly one gets it, and the other immediately sees "just taken". Multi-seat holds are all-or-nothing. Holds expire after 10 minutes, even if no cleanup job runs.
 - **Checkout uses a simulated gateway.** Pick a test card: approve, decline, insufficient funds, reply lost, or duplicate webhook. Every retry uses an idempotency key, so a lost reply or a double-fired webhook still yields exactly one order and one ticket per seat.
 - **The seat map is live.** Supabase Realtime broadcasts seat changes; the map updates instantly and resyncs after every reconnect.
+- **You can see the crowd.** Anonymous Realtime Presence shows how many fans are on the map and marks seats someone else has selected. If a seat in your selection is taken first, it is removed with a note and the nearest free seats are offered in one click.
+- **Tickets are QR door passes.** Each pass encodes the ticket's 128-bit secret, which only its owner can fetch. The first scan admits; every other scan (another gate, a screenshot) is refused with where and when the ticket was used.
+- **The Concurrency Lab (`/lab`)** lets anyone fire up to 100 simultaneous requests at a sandbox event (same seat, overlapping groups, duplicate webhooks, a two-gate door race) and shows the database's own audit: zero seats in two holds, zero duplicate tickets, zero double admissions.
 - **Waiting room** for high-demand events (`/events/[id]/queue`). Fans join a first-come, first-served lobby and are let in a few at a time. The database refuses holds from fans who skipped the line.
 - **Organizer tools write to the database.** Venues, events, pricing and the waiting-room settings use atomic database functions. Analytics are aggregated in the database.
 - Reserving, checkout and tickets require signing in. Sign-in returns you to the page you came from.
 
-How it works, the guarantees, and why multi-region writes were left out on purpose: [supabase/README.md](supabase/README.md#phases-2-4-the-booking-engine). Not yet built: signed QR tickets and organizer check-in (next step).
+How it works, the guarantees, and why multi-region writes were left out on purpose: [supabase/README.md](supabase/README.md#phases-2-4-the-booking-engine). CI re-runs the database tests and the 200-fan race on every push (`.github/workflows/ci.yml`).
 
 In mock mode, the subscription listens for local changes, tab storage events, and browser reconnection. The UI also polls seat availability every 15 seconds and active reservations every 5 seconds.
 
@@ -147,4 +155,4 @@ Native keyboard-operable seat buttons expose selection with `aria-pressed`; held
 
 Vitest/RTL covers Supabase auth success/errors, confirmation-required signup, trusted profile roles, name-only updates, password recovery, login UI, and the existing booking behaviors. These tests stub Supabase and do not create remote accounts. Playwright covers invalid login, confirmation-required signup, invalid email links, and the primary mock booking journeys. Browser auth tests intercept Supabase responses and require the public URL/key to be configured. The organizer journey requires `E2E_ORGANIZER_EMAIL` and `E2E_ORGANIZER_PASSWORD` environment variables for a confirmed Organizer/Admin test account; otherwise it is skipped. Keep those credentials out of committed files.
 
-Unit tests also cover the Supabase row mappers, database error-code mapping, the simulated test cards, the lobby wait estimate, and decline-then-retry checkout. Database guarantees (concurrency, holds, payments, waiting room) are tested in `supabase/tests/booking_test.sql` and `scripts/concurrency-test.mjs`. See `supabase/verification.md` for what has been run.
+Unit tests also cover the Supabase row mappers, database error-code mapping, the simulated test cards, the lobby wait estimate, and decline-then-retry checkout. Further unit tests cover seat alternatives, presence counting, lost-seat handling, the QR pass, the two-gate scanner and the lab's request planning. Database guarantees (concurrency, holds, payments, waiting room, check-in, the lab) are tested in `supabase/tests/*.sql` and `scripts/concurrency-test.mjs`, and GitHub Actions runs all of them on every push. See `supabase/verification.md` for what has been run.

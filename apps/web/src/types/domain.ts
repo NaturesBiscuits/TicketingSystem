@@ -53,6 +53,8 @@ export interface Event {
   sectionPrices: Record<string, number>;
   /** High-demand events admit a limited number of shoppers at a time. */
   waitingRoom?: WaitingRoomSettings;
+  /** The Concurrency Lab's sandbox: hidden from the catalogue, reset by every run. */
+  sandbox?: boolean;
 }
 export interface WaitingRoomSettings {
   enabled: boolean;
@@ -136,6 +138,64 @@ export interface Ticket {
   seat: ReservationItem;
   status: "VALID" | "USED" | "CANCELLED";
   issuedAt: string;
+  /** Set once the ticket is scanned in at the door. */
+  usedAt?: string | null;
+  checkedInGate?: string | null;
+}
+/** What the fan shows at the door. `code` is what the QR encodes. */
+export interface TicketPass {
+  code: string;
+  status: Ticket["status"];
+  usedAt: string | null;
+  gate: string | null;
+  /** Demo mode passes are not valid for entry. */
+  demo?: boolean;
+}
+export type CheckInOutcome =
+  | "ADMITTED"
+  | "ALREADY_USED"
+  | "INVALID"
+  | "WRONG_EVENT"
+  | "CANCELLED";
+export interface CheckInResult {
+  result: CheckInOutcome;
+  gate: string;
+  scannedAt: string;
+  ticketId: string | null;
+  seat: { section: string; row: string; number: string } | null;
+  /** When and where the ticket was (first) used. */
+  usedAt: string | null;
+  usedGate: string | null;
+}
+export interface CheckInSummary {
+  issued: number;
+  checkedIn: number;
+  refused: number;
+  recent: {
+    id: number;
+    gate: string;
+    result: CheckInOutcome;
+    scannedAt: string;
+    seat: string | null;
+  }[];
+}
+/** Who else is looking at an event's seat map right now (anonymous). */
+export interface SeatPresenceState {
+  /** Open seat maps for this event, including yours. */
+  viewers: number;
+  /** seatId -> how many OTHER fans currently have it selected. */
+  othersSelecting: Record<string, number>;
+}
+export interface SeatPresence {
+  /** Share your current selection (seat IDs only, never who you are). */
+  setSelection(seatIds: string[]): void;
+  leave(): void;
+}
+export interface SeatPresenceService {
+  join(
+    eventId: string,
+    onChange: (state: SeatPresenceState) => void,
+  ): SeatPresence;
 }
 export interface APIResponse<T> {
   data: T;

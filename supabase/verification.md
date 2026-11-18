@@ -84,3 +84,27 @@ In the overlapping-pairs scenario, 3 winners is the maximum possible (6 seats ma
 - Frontend event/venue/booking adapters are unchanged mocks. Generated database types are ready for Phase 2 and are not yet wired into those adapters.
 - Existing browser journeys were not rerun for this SQL-only phase; the 59 existing unit tests and TypeScript check were rerun.
 - Hosted profile/signup-trigger compatibility, hosted RLS, and hosted Auth password settings remain unverified. Run the read-only inspection first; do not blindly apply the baseline to an existing project.
+
+## Door check-in, Concurrency Lab and CI (2026-11-18): verified locally
+
+Two more migrations (`20261118110000_ticket_check_in.sql`, `20261118110100_concurrency_lab.sql`) and the lab sandbox (`lab-catalog.sql`, now part of the local seed). Hosted state was not changed.
+
+| Check                                                              | Result                                                                                                                                 |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| All 13 migrations, seed and lab sandbox on a fresh local database  | Passed                                                                                                                                 |
+| pgTAP, 5 files (Phase 1, booking, wishlist, check-in, lab)         | **249 assertions passed**. Phase 1 counts now exclude the sandbox rows the lab seed adds                                               |
+| `db lint`                                                          | No schema errors                                                                                                                       |
+| `pnpm typecheck`, `pnpm format:check`, `pnpm build`                | Passed                                                                                                                                 |
+| Vitest                                                             | **25 files, 104 tests passed**                                                                                                         |
+| `RACE_FANS=200 node scripts/concurrency-test.mjs`                  | 4/4 PASS: 1 of 200 wins a seat; overlapping pairs never double-held; 10 webhooks give 1 order; 10 scanners at 2 gates give 1 admission |
+| Lab route (`/api/lab/run`) called directly against the local stack | See below                                                                                                                              |
+
+| Lab race                     | Requests | Outcome                               | p95 ms | Database audit       |
+| ---------------------------- | -------- | ------------------------------------- | ------ | -------------------- |
+| One seat, one crowd          | 100      | 1 `HELD`, 99 `SEAT_UNAVAILABLE`       | 646    | passed, 0 violations |
+| Overlapping groups of 3      | 100      | 5 holds, 95 `SEAT_UNAVAILABLE`        | 381    | passed, 0 violations |
+| Duplicate webhooks           | 20       | 20 deliveries, **1 order**            | 77     | passed, 0 violations |
+| Door race (Gate A vs Gate B) | 20       | **1 `ADMITTED`**, 19 `ALREADY_USED`   | 73     | passed, 0 violations |
+| Two runs started at once     | 2        | one ran, the other got 429 `LAB_BUSY` | —      | —                    |
+
+The first route run failed with `UPDATE requires a WHERE clause`: Supabase's API connections load `pg_safeupdate`, which the pgTAP suite (running as `postgres`) does not. The two lease updates now say `where singleton`. This is why the route was exercised against the real API, not only in SQL.

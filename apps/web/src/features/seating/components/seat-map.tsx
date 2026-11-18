@@ -9,16 +9,19 @@ export function SeatMap({
   selectedSeatIds = [],
   onToggle = () => {},
   readOnly = false,
+  othersSelecting = {},
 }: {
   venue: Venue;
   seats: EventSeat[];
   selectedSeatIds?: string[];
   onToggle?: (id: string) => void;
   readOnly?: boolean;
+  /** seatId -> other fans who have it selected right now (live presence). */
+  othersSelecting?: Record<string, number>;
 }) {
   return (
     <div className="seat-map">
-      <SeatLegend />
+      <SeatLegend live={!readOnly} />
       <p className="seat-map-hint">
         {readOnly
           ? "Seating preview"
@@ -66,6 +69,7 @@ export function SeatMap({
                           selected={selectedSeatIds.includes(seat.seatId)}
                           onToggle={onToggle}
                           readOnly={readOnly}
+                          watchers={othersSelecting[seat.seatId] ?? 0}
                         />
                       ))}
                   </div>

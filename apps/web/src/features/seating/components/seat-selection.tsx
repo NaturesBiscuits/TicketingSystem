@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, DoorOpen, RefreshCw, Ticket } from "lucide-react";
+import { ArrowRight, DoorOpen, Eye, RefreshCw, Ticket } from "lucide-react";
 import type { EventListing } from "@/types/domain";
 import { useBookingStore } from "@/stores/booking.store";
 import {
@@ -13,7 +13,7 @@ import {
 } from "@/hooks/queries";
 import { useExclusiveAction } from "@/hooks/use-exclusive-action";
 import { dataSource, reservationsService } from "@/services";
-import { isSignedOut } from "@/services/errors";
+import { APIError, isSignedOut } from "@/services/errors";
 import { useReservationClock } from "@/features/reservations/hooks/use-reservation-clock";
 import { routes } from "@/constants/routes";
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,8 @@ import {
 import { ReservationSummary } from "@/features/reservations/components/reservation-summary";
 import { SeatMap } from "./seat-map";
 import { JoinQueueDialog, SignInToReserveDialog } from "./booking-dialogs";
+import { SeatConflictNotice } from "./seat-conflict-notice";
+import { useSeatPresence } from "../hooks/use-seat-presence";
 export function SeatSelection({ event }: { event: EventListing }) {
   const router = useRouter(),
     client = useQueryClient(),
@@ -39,9 +41,21 @@ export function SeatSelection({ event }: { event: EventListing }) {
   const signedOut = dataSource === "supabase" && user.isSuccess && !user.data;
   const [signInOpen, setSignInOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
-  const { eventId, selectedSeatIds, toggleSeat, reconcile, clear } =
-    useBookingStore();
+  const {
+    eventId,
+    selectedSeatIds,
+    lostSeatIds,
+    toggleSeat,
+    addSeats,
+    reconcile,
+    dismissLost,
+    clear,
+  } = useBookingStore();
   const selected = eventId === event.id ? selectedSeatIds : [];
+  const lost = eventId === event.id ? lostSeatIds : [];
+  // Anonymous live presence: how many fans are on this map, and which seats
+  // they have selected. A hint for fans; the database still decides holds.
+  const presence = useSeatPresence(event.id, selected);
   useEffect(() => {
     if (availability.data)
       reconcile(
@@ -83,15 +97,23 @@ export function SeatSelection({ event }: { event: EventListing }) {
           <p className="eyebrow">FIND YOUR SPOT</p>
           <h2>THE BEST SEAT IS YOURS.</h2>
         </div>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={availability.isFetching}
-          onClick={() => void availability.refetch()}
-        >
-          <RefreshCw size={15} />
-          {availability.isFetching ? "Checking…" : "Refresh availability"}
-        </Button>
+        <div className="seating-tools">
+          <span className="presence-pill" aria-live="polite">
+            <Eye size={15} aria-hidden="true" />
+            {presence.viewers > 1
+              ? `${presence.viewers} fans viewing now`
+              : "Only you on this map right now"}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={availability.isFetching}
+            onClick={() => void availability.refetch()}
+          >
+            <RefreshCw size={15} />
+            {availability.isFetching ? "Checking…" : "Refresh availability"}
+          </Button>
+        </div>
       </div>
       {queued && !admitted && (
         <div className="lobby-banner">
@@ -113,6 +135,10 @@ export function SeatSelection({ event }: { event: EventListing }) {
         {availability.data
           ? `${availability.data.filter((s) => s.status === "AVAILABLE").length} seats available · Select up to 8`
           : "Checking seat availability…"}
+        <span className="availability-tip">
+          {" "}
+          · Tip: open this event in a second window and watch seats change live.
+        </span>
       </p>
       {availability.isPending ? (
         <PageSkeleton cards={1} />
@@ -127,6 +153,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
             venue={event.venue}
             seats={availability.data}
             selectedSeatIds={selected}
+            othersSelecting={presence.othersSelecting}
             onToggle={(id) => {
               if (!reserve.isPending) toggleSeat(event.id, id);
             }}
@@ -148,13 +175,30 @@ export function SeatSelection({ event }: { event: EventListing }) {
             ) : (
               <ReservationSummary items={items} />
             )}
+            {lost.length > 0 && (
+              <SeatConflictNotice
+                seats={availability.data}
+                lostSeatIds={lost}
+                keptSeatIds={selected}
+                onAccept={(ids) => addSeats(event.id, ids)}
+                onDismiss={dismissLost}
+              />
+            )}
             {selected.length === 8 && (
               <p role="status" className="fine-print">
                 You’ve reached the 8-seat limit.
               </p>
             )}
             <InlineError
-              error={isSignedOut(reserve.error) ? null : reserve.error}
+              error={
+                isSignedOut(reserve.error) ||
+                // The conflict notice above already explains a lost seat.
+                (lost.length > 0 &&
+                  reserve.error instanceof APIError &&
+                  reserve.error.code === "SEAT_UNAVAILABLE")
+                  ? null
+                  : reserve.error
+              }
             />
             {!admitted ? (
               <Button className="full-width" onClick={() => setQueueOpen(true)}>

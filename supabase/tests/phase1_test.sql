@@ -33,7 +33,7 @@ insert into public.event_seats (event_id, seat_id, venue_id, price_tier_id) valu
 set constraints all immediate;
 
 select is((select count(*)::int from public.seats where venue_id::text like '20000000-%'), 768, 'Seed contains 768 physical seats');
-select is((select count(*)::int from public.events where status = 'PUBLISHED'), 3, 'Seed contains three published events');
+select is((select count(*)::int from public.events where status = 'PUBLISHED' and not is_sandbox), 3, 'Seed contains three published events');
 select is((select count(*)::int from public.event_seats where is_blocked), 24, 'Unavailable demo seats are blocked configuration, not fake sales');
 select is((select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relname in ('profiles','organizers','organizer_members','venues','venue_sections','seats','events','price_tiers','event_seats') and c.relrowsecurity), 9, 'All nine tables enable RLS');
@@ -43,12 +43,12 @@ select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.
 -- Anonymous users see published data, with no profiles, membership or private inventory.
 set local role anon;
 select set_config('request.jwt.claim.sub', '', true);
-select is((select count(*)::int from public.events), 3, 'Anonymous discovery contains only published events');
-select is((select count(*)::int from public.venues), 2, 'Anonymous venue lookup hides private venues');
-select is((select count(*)::int from public.venue_sections), 6, 'Anonymous sections belong to published venues');
-select is((select count(*)::int from public.seats), 768, 'Anonymous physical seats exclude private layouts');
-select is((select count(*)::int from public.price_tiers), 9, 'Anonymous pricing excludes drafts');
-select is((select count(*)::int from public.seat_availability), 1152, 'Availability view enforces caller RLS');
+select is((select count(*)::int from public.events where not is_sandbox), 3, 'Anonymous discovery contains only published events');
+select is((select count(*)::int from public.venues where not is_sandbox), 2, 'Anonymous venue lookup hides private venues');
+select is((select count(*)::int from public.venue_sections where venue_id not in (select id from public.venues where is_sandbox)), 6, 'Anonymous sections belong to published venues');
+select is((select count(*)::int from public.seats where venue_id not in (select id from public.venues where is_sandbox)), 768, 'Anonymous physical seats exclude private layouts');
+select is((select count(*)::int from public.price_tiers where event_id not in (select id from public.events where is_sandbox)), 9, 'Anonymous pricing excludes drafts');
+select is((select count(*)::int from public.seat_availability where event_id not in (select id from public.events where is_sandbox)), 1152, 'Availability view enforces caller RLS');
 select throws_ok('select * from public.profiles', '42501', null, 'Anonymous users cannot read profiles');
 select throws_ok('select * from public.organizers', '42501', null, 'Anonymous users cannot read organizer owner IDs');
 select throws_ok('select * from public.organizer_members', '42501', null, 'Anonymous users cannot read memberships');
@@ -69,7 +69,7 @@ select throws_ok($$select public.create_organizer('Bad Org', 'bad-org')$$, '4250
 select throws_ok($$insert into public.organizer_members values ('10000000-0000-4000-8000-000000000010',auth.uid(),'OWNER',now())$$, '42501', null, 'Customer cannot insert their own privileged membership');
 select throws_ok($$select public.set_organizer_member('10000000-0000-4000-8000-000000000010',auth.uid(),'EDITOR')$$, '42501', null, 'Customer cannot use membership RPC for escalation');
 select is((select count(*)::int from public.organizers), 0, 'Customer cannot read private organizers');
-select is((select count(*)::int from public.events), 3, 'Customer cannot see drafts');
+select is((select count(*)::int from public.events where not is_sandbox), 3, 'Customer cannot see drafts');
 with changes as (update public.events set description = 'Attack' returning id) select is((select count(*)::int from changes), 0, 'Customer event updates affect no rows');
 select throws_ok($$insert into public.venues (organizer_id,name,slug,address,city,capacity) values ('10000000-0000-4000-8000-000000000010','Bad Venue','bad-venue','Street','City',2)$$, '42501', null, 'Customer cannot create venues for an organizer');
 select throws_ok($$update public.event_seats set status = 'SOLD'$$, '42501', null, 'Customers cannot mark inventory sold');
@@ -78,7 +78,7 @@ reset role;
 -- Owners may manage their own members and drafts, but not other tenants.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
-select is((select count(*)::int from public.events), 4, 'Owner reads own draft plus published events');
+select is((select count(*)::int from public.events where not is_sandbox), 4, 'Owner reads own draft plus published events');
 select is((select count(*)::int from public.organizers), 1, 'Owner reads only their own organization');
 select is((select count(*)::int from public.organizer_members), 3, 'Owner reads own membership list');
 select lives_ok($$select public.create_organizer('Owner New Org','owner-new-org')$$, 'Trusted organizer creates an org and owner membership atomically');
@@ -104,7 +104,7 @@ reset role;
 -- Editors can edit drafts but cannot change membership or unrelated organizer data.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000001', true);
-select is((select count(*)::int from public.events), 4, 'Editor sees own organization drafts');
+select is((select count(*)::int from public.events where not is_sandbox), 4, 'Editor sees own organization drafts');
 select lives_ok($$update public.events set description = 'Editor draft update' where slug = 'unannounced-demo'$$, 'Editor may update own draft');
 select lives_ok($$update public.price_tiers set price_minor = 90000 where event_id = '30000000-0000-4000-8000-000000000004'$$, 'Editor may update draft prices');
 select throws_ok($$select public.set_organizer_member('10000000-0000-4000-8000-000000000010',auth.uid(),'OWNER')$$, '42501', null, 'Editor cannot escalate membership');
@@ -115,8 +115,8 @@ reset role;
 -- Viewers are read-only, even though they can inspect their organizer drafts.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000002', true);
-select is((select count(*)::int from public.events), 4, 'Viewer sees own drafts');
-select is((select count(*)::int from public.seat_availability), 1536, 'Viewer reads own draft inventory');
+select is((select count(*)::int from public.events where not is_sandbox), 4, 'Viewer sees own drafts');
+select is((select count(*)::int from public.seat_availability where event_id not in (select id from public.events where is_sandbox)), 1536, 'Viewer reads own draft inventory');
 with changes as (update public.events set description = 'Viewer edit' returning id) select is((select count(*)::int from changes), 0, 'Viewer cannot edit events');
 with changes as (update public.price_tiers set price_minor = 1 returning id) select is((select count(*)::int from changes), 0, 'Viewer cannot edit prices');
 with changes as (delete from public.event_seats returning seat_id) select is((select count(*)::int from changes), 0, 'Viewer cannot delete inventory');
@@ -127,10 +127,10 @@ reset role;
 -- Other organizer owns a private fixture; composite FKs reject cross-tenant references.
 set local role authenticated;
 select set_config('request.jwt.claim.sub', '40000000-0000-4000-8000-000000000004', true);
-select is((select count(*)::int from public.events), 4, 'Unrelated organizer sees public events and only their own draft');
+select is((select count(*)::int from public.events where not is_sandbox), 4, 'Unrelated organizer sees public events and only their own draft');
 select is((select count(*)::int from public.events where slug = 'unannounced-demo'), 0, 'Unrelated organizer cannot see seed draft');
 select is((select count(*)::int from public.organizer_members), 1, 'Unrelated organizer cannot read another membership list');
-select is((select count(*)::int from public.seat_availability), 1153, 'Unrelated organizer cannot read another draft inventory');
+select is((select count(*)::int from public.seat_availability where event_id not in (select id from public.events where is_sandbox)), 1153, 'Unrelated organizer cannot read another draft inventory');
 with changes as (update public.events set description = 'Other takeover' where organizer_id = '10000000-0000-4000-8000-000000000010' returning id) select is((select count(*)::int from changes), 0, 'Other organizer cannot edit seed events');
 select throws_ok($$insert into public.events (organizer_id,venue_id,title,slug,category,starts_at,ends_at) values ('50000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','Wrong Venue','wrong-venue','Music',now(),now()+interval '1 day')$$, '23503', null, 'Event venue must belong to its organizer');
 select throws_ok($$insert into public.event_seats (event_id,seat_id,venue_id,price_tier_id) values ('50000000-0000-4000-8000-000000000005',(select id from public.seats where venue_id='20000000-0000-4000-8000-000000000001' limit 1),'50000000-0000-4000-8000-000000000002','50000000-0000-4000-8000-000000000006')$$, '23503', null, 'Inventory rejects a physical seat from another venue');

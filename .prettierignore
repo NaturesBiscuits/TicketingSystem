@@ -7,3 +7,4 @@ playwright-report
 coverage
 **/AGENTS.md
 **/next-env.d.ts
+supabase/.temp

@@ -12,6 +12,13 @@ import {
 import { EventPoster } from "@/features/events/components/event-poster";
 import { dateTime, money } from "@/lib/utils";
 import type { EventListing, Ticket } from "@/types/domain";
+import { TicketPass } from "./ticket-pass";
+
+const statusLabel: Record<Ticket["status"], string> = {
+  VALID: "VALID",
+  USED: "CHECKED IN",
+  CANCELLED: "CANCELLED",
+};
 export function TicketCard({
   ticket,
   event,
@@ -24,7 +31,7 @@ export function TicketCard({
       <EventPoster event={event} />
       <div>
         <Badge className={ticket.status === "VALID" ? "badge-success" : ""}>
-          {ticket.status}
+          {statusLabel[ticket.status]}
         </Badge>
         <h3>{event.title}</h3>
         <p>{dateTime(event.startsAt)}</p>
@@ -37,6 +44,12 @@ export function TicketCard({
           Purchased{" "}
           <time dateTime={ticket.issuedAt}>{dateTime(ticket.issuedAt)}</time>
         </p>
+        {ticket.usedAt && (
+          <p className="fine-print">
+            Checked in{ticket.checkedInGate && ` at ${ticket.checkedInGate}`}{" "}
+            <time dateTime={ticket.usedAt}>{dateTime(ticket.usedAt)}</time>
+          </p>
+        )}
       </div>
       <Dialog>
         <DialogTrigger asChild>
@@ -50,13 +63,7 @@ export function TicketCard({
           <DialogDescription>
             {dateTime(event.startsAt)} · {event.venue.name}
           </DialogDescription>
-          <div className="qr-placeholder">
-            <QrCode size={128} strokeWidth={1.4} aria-hidden="true" />
-            <p>Demo QR placeholder · Not valid for entry</p>
-          </div>
-          <Badge className={ticket.status === "VALID" ? "badge-success" : ""}>
-            {ticket.status}
-          </Badge>
+          <TicketPass ticket={ticket} />
           <dl className="detail-list">
             <div>
               <dt>Section</dt>

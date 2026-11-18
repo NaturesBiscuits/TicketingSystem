@@ -10,6 +10,8 @@
 //      twice and every winning hold has both seats (all-or-nothing).
 //   3. The payment webhook fires 10 times at once for one payment -> exactly
 //      1 order and 1 ticket per seat.
+//   4. 10 door scanners at 2 gates scan the same ticket at once -> exactly 1
+//      admission; the other 9 are told which gate let the fan in.
 //
 // Fans are created through the local Auth admin API and use short-lived tokens
 // signed with the local JWT secret (no sign-in rate limits, no passwords). Keys
@@ -283,8 +285,54 @@ const report = [];
   });
 }
 
+// --- 4. Door race: 10 scanners, 2 gates, 1 ticket ---------------------------------
+{
+  const STAFF = "10000000-0000-4000-8000-000000000001"; // seeded organizer owner
+  const staffToken = tokenFor(STAFF);
+  const [ticket] = await admin(
+    `/rest/v1/tickets?event_id=eq.${EVENT_ID}&user_id=eq.${fans[0].id}&select=id,check_in_secret&limit=1`,
+  );
+  if (!ticket) throw new Error("Scenario 3 did not leave a ticket to scan.");
+  const code = `TKT1.${ticket.id}.${ticket.check_in_secret}`;
+  const results = await Promise.all(
+    Array.from({ length: 10 }, (_, i) =>
+      rpc(
+        "check_in_ticket",
+        {
+          p_event_id: EVENT_ID,
+          p_code: code,
+          p_gate: i % 2 ? "Gate B" : "Gate A",
+        },
+        staffToken,
+      ),
+    ),
+  );
+  const admitted = results.filter((r) => r.body?.result === "ADMITTED");
+  const refused = results.filter((r) => r.body?.result === "ALREADY_USED");
+  const winnerGate = admitted[0]?.body?.gate;
+  report.push({
+    scenario: "10 scanners, 2 gates, 1 ticket",
+    winners: admitted.length,
+    rejected: JSON.stringify({ ALREADY_USED: refused.length }),
+    p50ms: percentile(
+      results.map((r) => r.ms),
+      50,
+    ).toFixed(0),
+    p95ms: percentile(
+      results.map((r) => r.ms),
+      95,
+    ).toFixed(0),
+    result:
+      admitted.length === 1 &&
+      refused.length === 9 &&
+      refused.every((r) => r.body.usedGate === winnerGate)
+        ? "PASS"
+        : "FAIL",
+  });
+}
+
 console.table(report);
 console.log(
-  "Scenario 3 leaves two seats SOLD on the local After Hours Demo event. Reset the local database to restore them.",
+  "Scenarios 3-4 leave two seats SOLD (one checked in) on the local After Hours Demo event. Reset the local database to restore them.",
 );
 if (report.some((r) => r.result !== "PASS")) process.exitCode = 1;

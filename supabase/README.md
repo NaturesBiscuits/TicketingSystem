@@ -135,6 +135,8 @@ Five more migrations turn the schema into a working box office. Every multi-row 
 | `20261118090300_payments_orders_tickets.sql`    | `payments`, `orders`, `tickets`, `start_payment` (fans), `complete_payment` (server-only webhook)                                                                                                    |
 | `20261118090400_realtime_cleanup_analytics.sql` | Seat-change broadcasts, a cleanup job every minute (`pg_cron`), `organizer_analytics`                                                                                                                |
 | `20261118100000_wishlists.sql`                  | `wishlist_items`: fans save events. Private per fan (RLS); the owner always comes from the session; only visible events can be saved                                                                 |
+| `20261118110000_ticket_check_in.sql`            | Door check-in: `get_ticket_pass` (owner-only QR payload), `check_in_ticket` (staff), `event_check_in_summary`, the `ticket_scans` log                                                                |
+| `20261118110100_concurrency_lab.sql`            | The Concurrency Lab: sandbox flags, a one-run-at-a-time lease, bot impersonation limited to the sandbox, `lab_verify` self-audit, public `lab_overview`                                              |
 
 ### How a seat is sold exactly once
 
@@ -154,6 +156,20 @@ Organizers can turn on a lobby per event: N fans shop at once (`waiting_room_cap
 
 After any statement that changes booking state, a statement-level trigger broadcasts `{seatId, status}` on the public Realtime topic `event:<id>:seats`, one message per statement. Fan IDs, reservation IDs and prices are never included. Browsers apply the patch instantly, then refetch the snapshot. They also refetch on every reconnect and every 15 seconds, so a lost message can't leave a map wrong. A broadcast failure never rolls back a booking.
 
+### Door check-in
+
+A pass is `TKT1.<ticket id>.<check_in_secret>`. The secret is 128 random bits, never granted as a column, and returned only to the ticket's owner by `get_ticket_pass`. Redeeming is one conditional `UPDATE ... SET status = 'USED' WHERE status = 'VALID'` that also checks the secret and the event: the same pattern as seat holds. Two gates scanning one pass at the same instant: the first commits, the second re-checks, matches nothing and is told `ALREADY_USED` with the gate and time of the first scan. A wrong secret and an unknown ticket give the same `INVALID` answer. Only members of the event's organizer can scan, and every scan is logged in `ticket_scans`.
+
+### Concurrency Lab
+
+`/lab` lets any visitor run a race against this database. The server route sends N requests at once (each its own HTTP call and transaction), each acting as one of 100 credential-less lab bots via `lab_act_as`, through the real `reserve_seats`, `start_payment`, `complete_payment` and check-in code. Then `lab_finish` audits the sandbox (seats in two holds, half-held groups, extra orders, duplicate tickets, double admissions) and records the run on a public scoreboard.
+
+- Bots can act only on the sandbox event (`events.is_sandbox`, hidden from the catalogue); `lab_reset` refuses any other event.
+- One run at a time: `lab_begin` takes a lease row `FOR UPDATE`, rejects overlapping runs with `LAB_BUSY` and enforces a 3-second cool-down. A crashed run's lease expires after 30 seconds.
+- Every acting `lab_*` function is `service_role` only; browsers can read `lab_overview` and nothing else.
+- The sandbox (organizer, 50-seat venue, event, bots) is data in `lab-catalog.sql`: seeded locally, loaded on hosted with `db query --remote --file supabase/lab-catalog.sql`. It has no emails, passwords or real fans, and running it twice changes nothing.
+- Lease updates carry an explicit `WHERE`: Supabase's API connections load `pg_safeupdate`, which rejects bare `UPDATE`s (pgTAP runs as `postgres` and would not notice).
+
 ### Deliberately not built: multi-region writes
 
 A second region that also sells seats would, during a network partition, let both sides sell the same seat (split-brain). Real ticketing systems keep **one writer per event's inventory**. Other regions can serve read-only copies (event pages, cached seat maps), but every hold and confirmation goes to the primary. To scale out later, partition the writer per event rather than replicating writes. This project keeps a single primary on purpose.
@@ -161,10 +177,14 @@ A second region that also sells seats would, during a network partition, let bot
 ### Tests
 
 - `tests/booking_test.sql` (pgTAP): permissions per role, all-or-nothing holds, expiry and reclaim, idempotent payments and webhooks, refunds after expiry, one ticket per seat, queue enforcement and capacity, organizer RPCs, broadcasts, and the cron schedule.
+- `tests/check_in_test.sql`: pass ownership, staff-only scanning, admit once then `ALREADY_USED`, forged and wrong-event passes, the scan log and summary.
+- `tests/lab_test.sql`: browsers can't drive the lab, the lease and cool-down, bots limited to the sandbox, reset between runs, and the self-audit for each scenario.
 - `scripts/concurrency-test.mjs` (local only) runs real concurrency over HTTP:
   - 50 fans on 1 seat: exactly 1 winner;
   - overlapping 2-seat requests: no double holds, no partial holds;
-  - 10 simultaneous webhooks: exactly 1 order.
+  - 10 simultaneous webhooks: exactly 1 order;
+  - 10 scanners at 2 gates on one ticket: exactly 1 admission.
+- `.github/workflows/ci.yml` starts the local stack in GitHub Actions and runs the lint, every pgTAP file and the race script with 200 fans on each push.
 
 ```sh
 pnpm dlx supabase@3.1.0 db reset --local --yes   # disposable local DB only
@@ -183,17 +203,17 @@ The hosted project runs PostgreSQL 17.11, has no migration history, and has only
 
 The baseline migration now drops the legacy signup trigger, which would conflict with this baseline's trigger and validation, and keeps the email-sync triggers and the `email` column. `pgcrypto` and `pg_stat_statements` are installed, and `pg_cron` is available.
 
-**Nothing has been applied to the hosted project.** Deploy only after the local test suite passes:
+The hosted project has the first 11 migrations and the demo catalogue (see `verification.md`). To deploy new migrations, only after the local test suite passes:
 
 1. `pnpm dlx supabase@3.1.0 login`, then `pnpm dlx supabase@3.1.0 link --project-ref <your-ref>`.
 2. `pnpm dlx supabase@3.1.0 db push --dry-run` and review the list, then run `db push`.
-3. Don't push `seed.sql` to the hosted project; it contains local-only fixture fans. For a catalogue to show, load `demo-catalog.sql` instead: `pnpm dlx supabase@3.1.0 db query --remote --file supabase/demo-catalog.sql`. It adds the app's 3 fictional venues and 12 upcoming events, with _After Hours_ using the waiting room (2 shoppers, 10 minutes each). It is owned by a "Demo Box Office" organizer that can't sign in, creates no fans, tickets or credentials, and running it twice changes nothing. You can also create your own events through the organizer screens.
+3. Don't push `seed.sql` to the hosted project; it contains local-only fixture fans. For a catalogue to show, load `demo-catalog.sql` instead: `pnpm dlx supabase@3.1.0 db query --remote --file supabase/demo-catalog.sql`. It adds the app's 3 fictional venues and 12 upcoming events, with _After Hours_ using the waiting room (2 shoppers, 10 minutes each). It is owned by a "Demo Box Office" organizer that can't sign in, creates no fans, tickets or credentials, and running it twice changes nothing. You can also create your own events through the organizer screens. For the Concurrency Lab, also load `lab-catalog.sql` the same way.
 4. Set `NEXT_PUBLIC_DATA_SOURCE=supabase` and the hosted `SUPABASE_SECRET_KEY` (server-only) in the deployment environment.
 
 Never share a service-role key, database password, or access token in chat.
 
 ## Verification
 
-See `verification.md`. Everything has been verified locally: 181 pgTAP assertions, a clean lint, and the concurrency script. With 200 fans racing for one seat, exactly 1 gets it, and 10 simultaneous payment webhooks produce exactly 1 order. The hosted project has not been migrated yet.
+See `verification.md`. Everything has been verified locally: 249 pgTAP assertions across 5 files, a clean lint, and the concurrency script. With 200 fans racing for one seat, exactly 1 gets it; 10 simultaneous payment webhooks produce exactly 1 order; 10 scanners on one ticket admit exactly once.
 
 References: [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database functions](https://supabase.com/docs/guides/database/functions), [Realtime broadcast from the database](https://supabase.com/docs/guides/realtime/broadcast), [pg_cron](https://supabase.com/docs/guides/database/extensions/pg_cron), [CLI configuration](https://supabase.com/docs/guides/local-development/cli/config), [database tests](https://supabase.com/docs/guides/database/testing).

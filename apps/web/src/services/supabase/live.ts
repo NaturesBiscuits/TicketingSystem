@@ -1,10 +1,52 @@
 import type { WaitingRoomService } from "@/services/contracts";
-import type { SeatAvailabilitySubscription, SeatStatus } from "@/types/domain";
+import type {
+  SeatAvailabilitySubscription,
+  SeatPresenceService,
+  SeatStatus,
+} from "@/types/domain";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { summarizePresence } from "@/features/seating/lib/presence";
 import { toAPIError } from "./errors";
 import { mapWaitingRoom, seatStatus, type WaitingRoomRow } from "./mappers";
 
 const db = () => getSupabaseBrowserClient();
+
+// Who else is on this seat map. Realtime Presence on a public topic: each open
+// map tracks a random per-tab key and the seat IDs it has selected. No user
+// IDs, names or holds are shared. Presence is a courtesy signal only; the
+// database still decides every hold.
+export const supabasePresenceService: SeatPresenceService = {
+  join(eventId, onChange) {
+    if (typeof window === "undefined") return { setSelection() {}, leave() {} };
+    const supabase = db();
+    const key = crypto.randomUUID();
+    let seats: string[] = [];
+    let joined = false;
+    const channel = supabase.channel(`event:${eventId}:viewers`, {
+      config: { presence: { key } },
+    });
+    channel
+      .on("presence", { event: "sync" }, () =>
+        onChange(
+          summarizePresence(channel.presenceState<{ seats?: string[] }>(), key),
+        ),
+      )
+      .subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        joined = true;
+        void channel.track({ seats });
+      });
+    return {
+      setSelection(ids) {
+        seats = ids;
+        if (joined) void channel.track({ seats });
+      },
+      leave() {
+        void supabase.removeChannel(channel);
+      },
+    };
+  },
+};
 
 // Live seat map over Supabase Realtime broadcast. The database publishes
 // {seatId, status} on "event:<id>:seats" after every booking statement.

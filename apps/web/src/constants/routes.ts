@@ -13,6 +13,8 @@ export const routes = {
   organizerEvents: "/organizer/events",
   organizerVenues: "/organizer/venues",
   analytics: "/organizer/analytics",
+  checkIn: "/organizer/check-in",
+  lab: "/lab",
   event: (id: string) => `/events/${encodeURIComponent(id)}`,
   queue: (id: string) => `/events/${encodeURIComponent(id)}/queue`,
   loginNext: (next: string) => `/login?next=${encodeURIComponent(next)}`,

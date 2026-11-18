@@ -1,13 +1,20 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, CalendarDays, LayoutDashboard, MapPin } from "lucide-react";
+import {
+  BarChart3,
+  CalendarDays,
+  LayoutDashboard,
+  MapPin,
+  ScanLine,
+} from "lucide-react";
 import { routes } from "@/constants/routes";
 const links = [
   { href: routes.dashboard, label: "Overview", icon: LayoutDashboard },
   { href: routes.organizerEvents, label: "Events", icon: CalendarDays },
   { href: routes.organizerVenues, label: "Venues & seats", icon: MapPin },
   { href: routes.analytics, label: "Analytics", icon: BarChart3 },
+  { href: routes.checkIn, label: "Door check-in", icon: ScanLine },
 ];
 export function Sidebar() {
   const pathname = usePathname();

@@ -10,6 +10,8 @@ import { organizerService as mockOrganizer } from "./organizer.service";
 import { availabilityService as mockAvailability } from "./availability.service";
 import { waitingRoomService as mockWaitingRoom } from "./waiting-room.service";
 import { wishlistService as mockWishlist } from "./wishlist.service";
+import { presenceService as mockPresence } from "./presence.service";
+import { checkInService as mockCheckIn } from "./check-in.service";
 import {
   supabaseEventsService,
   supabaseOrganizerService,
@@ -22,9 +24,11 @@ import {
 } from "./supabase/booking";
 import {
   supabaseAvailabilityService,
+  supabasePresenceService,
   supabaseWaitingRoomService,
 } from "./supabase/live";
 import { supabaseWishlistService } from "./supabase/wishlist";
+import { supabaseCheckInService } from "./supabase/check-in";
 
 export const dataSource =
   process.env.NEXT_PUBLIC_DATA_SOURCE === "supabase" ? "supabase" : "mock";
@@ -45,4 +49,6 @@ export const waitingRoomService = live
   ? supabaseWaitingRoomService
   : mockWaitingRoom;
 export const wishlistService = live ? supabaseWishlistService : mockWishlist;
+export const presenceService = live ? supabasePresenceService : mockPresence;
+export const checkInService = live ? supabaseCheckInService : mockCheckIn;
 export { authService } from "./auth.service";

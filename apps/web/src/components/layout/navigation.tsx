@@ -6,6 +6,7 @@ import { routes } from "@/constants/routes";
 export const publicNav = [
   { href: routes.events, label: "Discover" },
   { href: routes.venues, label: "Venues" },
+  { href: routes.lab, label: "Concurrency lab" },
   { href: routes.tickets, label: "My tickets" },
 ];
 export function Navigation({ onNavigate }: { onNavigate?: () => void }) {

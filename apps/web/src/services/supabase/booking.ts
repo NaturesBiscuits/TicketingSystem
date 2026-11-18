@@ -1,5 +1,6 @@
 import type { ReservationsService, TicketsService } from "@/services/contracts";
 import { APIError } from "@/services/errors";
+import type { Ticket } from "@/types/domain";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { declineMessages } from "@/lib/payments/test-cards";
 import { toAPIError, unwrap } from "./errors";
@@ -163,4 +164,22 @@ export const supabaseTicketsService: TicketsService = {
     return rows.map(mapOrder);
   },
   getOrder: loadOrder,
+  async getTicketPass(ticketId) {
+    const { data, error } = await db().rpc("get_ticket_pass", {
+      p_ticket_id: ticketId,
+    });
+    if (error) throw toAPIError(error);
+    const pass = data as {
+      code: string;
+      status: Ticket["status"];
+      usedAt: string | null;
+      gate: string | null;
+    };
+    return {
+      code: pass.code,
+      status: pass.status,
+      usedAt: pass.usedAt ? new Date(pass.usedAt).toISOString() : null,
+      gate: pass.gate,
+    };
+  },
 };

@@ -1,0 +1,65 @@
+# Every push re-proves the guarantees: the app builds and its tests pass, and a
+# real Postgres (the local Supabase stack, in Docker on the runner) passes the
+# pgTAP suite and the HTTP concurrency races (200 fans, 1 seat -> 1 winner).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web app (format, types, tests, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+        env:
+          # Builds without any Supabase secrets; the demo data source needs none.
+          NEXT_PUBLIC_DATA_SOURCE: mock
+
+  database:
+    name: Database (pgTAP, lint, concurrency races)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start local Supabase (migrations + seed + lab sandbox)
+        run: >
+          pnpm dlx supabase@3.1.0 start
+          -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api
+      - name: Lint database functions
+        run: pnpm dlx supabase@3.1.0 db lint --fail-on error
+      - name: pgTAP tests
+        run: pnpm dlx supabase@3.1.0 test db
+      - name: Concurrency races over HTTP
+        run: node scripts/concurrency-test.mjs
+        env:
+          RACE_FANS: 200
+      - name: Stop Supabase
+        if: always()
+        run: pnpm dlx supabase@3.1.0 stop --no-backup

@@ -21,7 +21,7 @@ schema_paths = []
 
 [db.seed]
 enabled = true
-sql_paths = ["./seed.sql"]
+sql_paths = ["./seed.sql", "./lab-catalog.sql"]
 
 [studio]
 enabled = true

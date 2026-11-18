@@ -50,6 +50,7 @@ export interface EventRow {
   waiting_room_enabled: boolean;
   waiting_room_capacity: number;
   waiting_room_window_minutes: number;
+  is_sandbox?: boolean;
   venue: VenueRow | null;
   price_tiers: { section_id: string | null; price_minor: number }[] | null;
 }
@@ -101,17 +102,19 @@ export interface TicketRow {
   price_minor: number;
   status: Ticket["status"];
   issued_at: string;
+  used_at?: string | null;
+  checked_in_gate?: string | null;
 }
 
 export const VENUE_COLUMNS =
   "id, name, city, address, description, venue_sections(id, name, sort_order, layout_data)";
-export const EVENT_COLUMNS = `id, organizer_id, venue_id, title, subtitle, description, category, poster, featured, starts_at, status, waiting_room_enabled, waiting_room_capacity, waiting_room_window_minutes, venue:venues(${VENUE_COLUMNS}), price_tiers(section_id, price_minor)`;
+export const EVENT_COLUMNS = `id, organizer_id, venue_id, title, subtitle, description, category, poster, featured, starts_at, status, waiting_room_enabled, waiting_room_capacity, waiting_room_window_minutes, is_sandbox, venue:venues(${VENUE_COLUMNS}), price_tiers(section_id, price_minor)`;
 export const RESERVATION_COLUMNS =
   "id, user_id, event_id, status, expires_at, created_at, reservation_items(seat_id, section_name, row_label, seat_number, price_minor)";
 export const ORDER_COLUMNS =
   "id, reservation_id, payment_id, user_id, event_id, total_minor, created_at, tickets(id)";
 export const TICKET_COLUMNS =
-  "id, order_id, user_id, event_id, seat_id, section_name, row_label, seat_number, price_minor, status, issued_at";
+  "id, order_id, user_id, event_id, seat_id, section_name, row_label, seat_number, price_minor, status, issued_at, used_at, checked_in_gate";
 
 const rowLabels = (rows: string[] | number | undefined) =>
   Array.isArray(rows)
@@ -173,6 +176,7 @@ export function mapEvent(row: EventRow): EventListing {
       capacity: row.waiting_room_capacity,
       windowMinutes: row.waiting_room_window_minutes,
     },
+    sandbox: !!row.is_sandbox,
     venue,
     minPrice: Math.min(...range),
     maxPrice: Math.max(...range),
@@ -258,6 +262,8 @@ export function mapTicket(row: TicketRow): Ticket {
     eventId: row.event_id,
     status: row.status,
     issuedAt: new Date(row.issued_at).toISOString(),
+    usedAt: row.used_at ? new Date(row.used_at).toISOString() : null,
+    checkedInGate: row.checked_in_gate ?? null,
     seat: {
       seatId: row.seat_id,
       sectionName: row.section_name,

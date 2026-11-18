@@ -63,6 +63,8 @@ export const supabaseEventsService: EventsService = {
         .from("events")
         .select(EVENT_COLUMNS)
         .eq("status", "PUBLISHED")
+        // The Concurrency Lab's sandbox event is reachable, never listed.
+        .eq("is_sandbox", false)
         .gte("starts_at", new Date().toISOString())
         .order("starts_at")
         .limit(500),
@@ -110,7 +112,11 @@ export const supabaseVenuesService: VenuesService = {
   async getVenues() {
     // RLS limits anonymous reads to venues that host published events.
     const rows = unwrap(
-      await db().from("venues").select(VENUE_COLUMNS).order("name"),
+      await db()
+        .from("venues")
+        .select(VENUE_COLUMNS)
+        .eq("is_sandbox", false)
+        .order("name"),
     ) as unknown as VenueRow[];
     return rows.map(mapVenue);
   },

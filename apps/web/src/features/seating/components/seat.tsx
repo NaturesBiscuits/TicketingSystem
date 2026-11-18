@@ -6,18 +6,26 @@ export function Seat({
   selected,
   onToggle,
   readOnly = false,
+  watchers = 0,
 }: {
   seat: EventSeat;
   selected: boolean;
   onToggle: (seatId: string) => void;
   readOnly?: boolean;
+  /** Other fans who have this seat selected right now. */
+  watchers?: number;
 }) {
-  const label = `${seat.sectionName}, row ${seat.seat.row}, seat ${seat.seat.number}, ${money(seat.price)}, ${selected ? "selected" : seat.status.toLowerCase()}`;
+  const contested = watchers > 0 && seat.status === "AVAILABLE";
+  const label = `${seat.sectionName}, row ${seat.seat.row}, seat ${seat.seat.number}, ${money(seat.price)}, ${selected ? "selected" : seat.status.toLowerCase()}${contested ? `, ${watchers === 1 ? "another fan has" : `${watchers} other fans have`} it selected` : ""}`;
   if (readOnly)
     return (
       <span
         title={label}
-        className={cn("seat", `seat-${seat.status.toLowerCase()}`)}
+        className={cn(
+          "seat",
+          `seat-${seat.status.toLowerCase()}`,
+          contested && "seat-contested",
+        )}
       >
         {seat.seat.number}
       </span>
@@ -29,6 +37,7 @@ export function Seat({
         "seat",
         `seat-${seat.status.toLowerCase()}`,
         selected && "seat-selected",
+        contested && "seat-contested",
       )}
       aria-label={label}
       aria-pressed={selected}
