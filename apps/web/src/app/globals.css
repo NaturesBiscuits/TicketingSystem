@@ -3312,10 +3312,36 @@ button.seat-selected:hover {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.hold-reminder-body {
+.hold-reminder-chevron {
+  display: flex;
+  margin-left: auto;
+}
+.hold-reminder-toggle time + .hold-reminder-chevron {
+  margin-left: 0;
+}
+/* One row per hold, each with its own countdown. */
+.hold-reminder-list {
+  display: grid;
+  gap: var(--space-3);
+  max-height: min(60vh, 460px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+  list-style: none;
+}
+.hold-reminder-item {
   display: grid;
   gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-4);
+}
+.hold-reminder-item + .hold-reminder-item {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.hold-reminder-item-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 .hold-reminder-event {
   margin: 0;
@@ -3324,20 +3350,24 @@ button.seat-selected:hover {
   font-weight: 700;
   line-height: 1.1;
 }
-.hold-reminder-seats,
-.hold-reminder-note {
-  margin: 0;
-  font-size: 0.7rem;
-  color: var(--muted-foreground);
+.hold-reminder-item-head time {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 .hold-reminder-seats {
-  margin-bottom: var(--space-1);
+  margin: 0 0 var(--space-1);
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
 }
 .hold-reminder-urgent {
   border-top-color: var(--destructive);
 }
 .hold-reminder-urgent .hold-reminder-toggle time,
-.hold-reminder-urgent .hold-reminder-toggle > svg:first-child {
+.hold-reminder-urgent .hold-reminder-toggle > svg:first-child,
+.hold-reminder-time-urgent {
   color: var(--destructive);
 }
 @keyframes hold-reminder-in {
@@ -3356,7 +3386,7 @@ button.seat-selected:hover {
   .hold-reminder-toggle {
     padding: var(--space-2) var(--space-3);
   }
-  .hold-reminder-body {
+  .hold-reminder-list {
     padding: 0 var(--space-3) var(--space-3);
   }
 }

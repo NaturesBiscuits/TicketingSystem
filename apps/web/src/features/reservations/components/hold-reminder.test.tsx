@@ -52,6 +52,29 @@ describe("hold reminder", () => {
     expect(reminder).toHaveTextContent("2 seats on hold");
   });
 
+  it("gives every hold its own countdown and checkout link", async () => {
+    const first = await holdTwoSeats();
+    const second = await holdTwoSeats();
+    const { wrapper } = createTestWrapper();
+    render(<HoldReminder />, { wrapper });
+    const reminder = await screen.findByRole("complementary", {
+      name: "Seats on hold",
+    });
+    expect(reminder).toHaveTextContent("2 holds");
+    const rows = await screen.findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    for (const row of rows)
+      expect(row.querySelector("time")).toHaveAccessibleName(
+        /left to check out/,
+      );
+    expect(
+      screen
+        .getAllByRole("link", { name: /Finish checkout/ })
+        .map((link) => link.getAttribute("href")),
+    ).toEqual([`/checkout/${first.id}`, `/checkout/${second.id}`]);
+    expect(reminder).not.toHaveTextContent(/more hold/);
+  });
+
   it("stays out of the way on that hold's own checkout page", async () => {
     const hold = await holdTwoSeats();
     pathname = `/checkout/${hold.id}`;
