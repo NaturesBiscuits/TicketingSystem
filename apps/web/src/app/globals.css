@@ -101,7 +101,7 @@ svg {
   padding-block: 5rem;
 }
 .eyebrow {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   margin-bottom: var(--space-4);
@@ -232,7 +232,7 @@ textarea {
   background: var(--secondary);
   padding: 0.25rem 0.6rem;
   border-radius: var(--radius-sm);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -267,7 +267,7 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.15em;
 }
@@ -405,10 +405,10 @@ textarea {
   justify-content: space-between;
   align-items: center;
   padding: var(--space-4) var(--space-6);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 .hero-feature-caption b {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   letter-spacing: 0.12em;
   display: inline-block;
   margin-bottom: 0.25rem;
@@ -453,12 +453,12 @@ textarea {
   align-items: center;
   justify-content: space-between;
   z-index: 2;
-  font-size: 0.5rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.12em;
   font-weight: 600;
 }
 .poster-bottom {
-  font-size: 0.45rem;
+  font-size: 0.6875rem;
   letter-spacing: 0.05em;
 }
 .poster-type {
@@ -517,7 +517,7 @@ textarea {
   max-width: 80%;
 }
 .poster-hero .poster-top {
-  font-size: 0.6rem;
+  font-size: 0.6875rem;
 }
 .poster-hero .poster-orbits {
   width: 100%;
@@ -559,7 +559,7 @@ textarea {
 }
 .category-strip > .eyebrow {
   color: var(--muted-foreground);
-  font-size: 0.55rem;
+  font-size: 0.75rem;
 }
 .category-strip > div {
   display: flex;
@@ -604,7 +604,7 @@ textarea {
 }
 .category-number {
   font-family: var(--font-body);
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
   align-self: flex-start;
   padding-top: 0.4rem;
@@ -643,7 +643,7 @@ textarea {
   display: flex;
   justify-content: space-between;
   margin-top: var(--space-4);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -664,13 +664,13 @@ textarea {
   display: flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
   margin-bottom: var(--space-2);
 }
 .event-card-price {
   margin: 0;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .upcoming-section {
   background: var(--secondary);
@@ -693,6 +693,7 @@ textarea {
   font-family: var(--font-display);
   font-size: 1.6rem;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 .event-row strong {
   font-family: var(--font-display);
@@ -704,10 +705,10 @@ textarea {
   display: block;
   color: var(--muted-foreground);
   margin-top: 0.35rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .event-row-category {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .venue-preview {
   padding-block: var(--space-4) var(--space-6);
@@ -789,7 +790,7 @@ textarea {
   color: #ff8f78;
 }
 .footer-top .footer-note {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   justify-self: end;
 }
 .footer-bottom {
@@ -797,7 +798,7 @@ textarea {
   padding-block: var(--space-6);
   display: flex;
   justify-content: space-between;
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   letter-spacing: 0.1em;
   color: #d4c1b7;
 }
@@ -1003,7 +1004,7 @@ textarea {
   display: block;
   margin-top: 0.3rem;
   color: var(--muted-foreground);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .event-about {
   display: grid;
@@ -1050,7 +1051,7 @@ textarea {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 .seat-swatch {
   display: inline-block;
@@ -1059,7 +1060,7 @@ textarea {
   border-radius: 3px;
 }
 .seat-map-hint {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .seat-map-scroll {
@@ -1074,7 +1075,7 @@ textarea {
 }
 .stage {
   text-align: center;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.2em;
   padding: var(--space-3);
@@ -1096,12 +1097,12 @@ textarea {
 }
 .seat-section-heading h3 {
   font-family: var(--font-body);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   line-height: 1.3;
 }
 .seat-section-heading > span {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .seat-row {
@@ -1116,7 +1117,7 @@ textarea {
   gap: 0.375rem;
 }
 .row-label {
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   width: 16px;
   color: var(--muted-foreground);
   text-align: center;
@@ -1127,7 +1128,7 @@ textarea {
   align-items: center;
   width: 30px;
   height: 31px;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   border-radius: 5px 5px 2px 2px;
   border: 1px solid transparent;
   font-weight: 600;
@@ -1173,7 +1174,7 @@ button.seat-selected:hover {
   color: var(--muted-foreground);
 }
 .booking-summary .eyebrow {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   margin-bottom: var(--space-3);
 }
 .selection-empty {
@@ -1206,7 +1207,7 @@ button.seat-selected:hover {
   display: block;
   margin-top: 0.2rem;
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 .summary-total {
   display: flex;
@@ -1308,11 +1309,11 @@ button.seat-selected:hover {
   gap: var(--space-3);
   margin-top: var(--space-8);
   color: var(--muted-foreground);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .reference {
   overflow-wrap: anywhere;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
 }
 .confirmation-hero {
   text-align: center;
@@ -1358,7 +1359,7 @@ button.seat-selected:hover {
 }
 .ticket-card .poster-top,
 .ticket-card .poster-bottom {
-  font-size: 0.35rem;
+  font-size: 0.5625rem;
 }
 .ticket-card h3 {
   margin-block: var(--space-2) var(--space-3);
@@ -1375,6 +1376,7 @@ button.seat-selected:hover {
 }
 .ticket-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   border-bottom: 1px solid var(--border);
   margin-bottom: var(--space-8);
@@ -1543,7 +1545,7 @@ button.seat-selected:hover {
   font-weight: 600;
 }
 .field-help {
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
 }
 .form-error {
@@ -1570,7 +1572,7 @@ button.seat-selected:hover {
 }
 .demo-note {
   background: var(--secondary);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   padding: var(--space-4);
   margin-bottom: var(--space-6);
 }
@@ -1638,7 +1640,7 @@ button.seat-selected:hover {
 }
 .stat-label {
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   margin-bottom: var(--space-3);
 }
 .stat-value {
@@ -1678,14 +1680,14 @@ button.seat-selected:hover {
   min-height: 3px;
 }
 .sales-bar small {
-  font-size: 0.55rem;
+  font-size: 0.75rem;
   color: var(--muted-foreground);
   white-space: nowrap;
 }
 .analytics-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .analytics-table th,
 .analytics-table td {
@@ -1707,7 +1709,7 @@ button.seat-selected:hover {
   justify-content: space-between;
   text-transform: capitalize;
   margin-bottom: var(--space-2);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 .reservation-track {
   height: 6px;
@@ -1882,7 +1884,7 @@ button.seat-selected:hover {
     padding-block: var(--space-12);
   }
   .announcement {
-    font-size: 0.45rem;
+    font-size: 0.75rem;
     gap: 0.4rem;
   }
   .header-inner {
@@ -1924,7 +1926,7 @@ button.seat-selected:hover {
     font-size: clamp(4.5rem, 15vw, 7.5rem);
   }
   .hero .eyebrow {
-    font-size: 0.55rem;
+    font-size: 0.75rem;
   }
   .hero-description {
     font-size: 0.8rem;
@@ -1948,7 +1950,7 @@ button.seat-selected:hover {
     padding: var(--space-3);
   }
   .hero-search input {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
   .hero-search .button {
     width: 100%;
@@ -1969,7 +1971,7 @@ button.seat-selected:hover {
     flex-shrink: 0;
   }
   .category-number {
-    font-size: 0.45rem;
+    font-size: 0.75rem;
   }
   .category-strip a > svg {
     width: 16px;
@@ -1990,13 +1992,13 @@ button.seat-selected:hover {
     font-size: 8vw;
   }
   .poster-top {
-    font-size: 0.4rem;
+    font-size: 0.5625rem;
   }
   .poster-bottom {
-    font-size: 0.35rem;
+    font-size: 0.5625rem;
   }
   .event-card-date {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
     flex-wrap: wrap;
     gap: 0.25rem;
   }
@@ -2007,11 +2009,11 @@ button.seat-selected:hover {
     width: 19px;
   }
   .event-card-location {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     align-items: flex-start;
   }
   .event-card-price {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
   .section-heading {
     gap: var(--space-4);
@@ -2020,13 +2022,13 @@ button.seat-selected:hover {
     font-size: 2.4rem;
   }
   .section-heading .eyebrow {
-    font-size: 0.5rem;
+    font-size: 0.75rem;
   }
   .section-heading .text-link {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
   .event-row {
-    grid-template-columns: 56px 1fr 20px;
+    grid-template-columns: 64px 1fr 20px;
     gap: var(--space-3);
   }
   .event-row-date {
@@ -2036,7 +2038,7 @@ button.seat-selected:hover {
     font-size: 1.7rem;
   }
   .event-row small {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
   }
   .event-row-category {
     display: none;
@@ -2060,7 +2062,7 @@ button.seat-selected:hover {
     justify-self: start;
   }
   .footer-bottom {
-    font-size: 0.45rem;
+    font-size: 0.75rem;
     gap: var(--space-6);
   }
   .page-heading {
@@ -2154,7 +2156,7 @@ button.seat-selected:hover {
     font-size: 1.7rem;
   }
   .ticket-card p {
-    font-size: 0.65rem;
+    font-size: 0.75rem;
   }
   .order-row {
     flex-wrap: wrap;
@@ -2204,7 +2206,7 @@ button.seat-selected:hover {
   .organizer-sidebar a {
     flex-shrink: 0;
     padding: var(--space-2);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     gap: 0.4rem;
   }
   .organizer-sidebar a svg {
@@ -2379,7 +2381,7 @@ button.seat-selected:hover {
 }
 .lobby-stats dt {
   color: var(--muted-foreground);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2922,7 +2924,7 @@ button.seat-selected:hover {
 }
 .lab-scenario-number {
   color: var(--muted-foreground);
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -3040,7 +3042,7 @@ button.seat-selected:hover {
 }
 .lab-subhead {
   font-family: var(--font-body);
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--muted-foreground);
@@ -3248,7 +3250,7 @@ button.seat-selected:hover {
     );
     height: auto;
     aspect-ratio: 1;
-    font-size: 0.55rem;
+    font-size: 0.6875rem;
   }
   .booking-summary {
     padding: var(--space-4);
@@ -3425,4 +3427,49 @@ button.seat-selected:hover {
   display: block;
   width: 20px;
   height: 20px;
+}
+/* Long setting names (NEXT_PUBLIC_…) must not widen the page on phones. */
+.demo-data-notice {
+  overflow-wrap: anywhere;
+}
+/* Very narrow phones (≈320px): logo, theme switch, Sign in and menu fit. */
+@media (max-width: 400px) {
+  .header-inner {
+    gap: var(--space-2);
+  }
+  .header-actions {
+    gap: var(--space-1);
+  }
+  .wordmark {
+    font-size: 1.45rem;
+  }
+  .header-account {
+    padding-inline: 0.6rem;
+  }
+  .header-account-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 760px) {
+  .announcement {
+    padding-inline: var(--space-4);
+    letter-spacing: 0.1em;
+  }
+  .announcement-more {
+    display: none;
+  }
+  /* Small poster cards: the subtitle on one line, no repeated tagline. */
+  :is(.event-grid, .ticket-card) .poster-bottom > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  :is(.event-grid, .ticket-card) .poster-bottom > span:last-child {
+    display: none;
+  }
 }

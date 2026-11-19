@@ -13,7 +13,11 @@ export function Header() {
   return (
     <>
       <div className="announcement">
-        GOOD PLANS START WITH A TICKET <span>—</span> FIND YOUR NEXT LIVE MOMENT{" "}
+        GOOD PLANS START WITH A TICKET{" "}
+        {/* The second slogan is dropped on phones so the bar stays one line. */}
+        <span className="announcement-more">
+          <span aria-hidden="true">—</span> FIND YOUR NEXT LIVE MOMENT
+        </span>{" "}
         <ArrowUpRight size={13} />
       </div>
       <header className="site-header">
@@ -37,10 +41,18 @@ export function Header() {
               </Link>
             )}
             <ThemeToggle />
-            <Button variant="outline" size="sm" asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              className="header-account"
+              asChild
+            >
               <Link href={user ? routes.profile : routes.login}>
                 <UserRound size={16} />
-                {user ? user.name.split(" ")[0] : "Sign in"}
+                {/* Icon-only on very narrow phones; still read aloud. */}
+                <span className="header-account-label">
+                  {user ? user.name.split(" ")[0] : "Sign in"}
+                </span>
               </Link>
             </Button>
             <Button
