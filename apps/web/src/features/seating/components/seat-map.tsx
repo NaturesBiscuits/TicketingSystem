@@ -11,6 +11,7 @@ export function SeatMap({
   onToggle = () => {},
   readOnly = false,
   othersSelecting = {},
+  ownedSeatIds = [],
 }: {
   venue: Venue;
   seats: EventSeat[];
@@ -19,6 +20,8 @@ export function SeatMap({
   readOnly?: boolean;
   /** seatId -> other fans who have it selected right now (live presence). */
   othersSelecting?: Record<string, number>;
+  /** Seats the signed-in fan already holds tickets for. */
+  ownedSeatIds?: string[];
 }) {
   // The widest row sets one seat size for the whole map, so narrow screens can
   // scale every seat to fit instead of scrolling sideways (see globals.css).
@@ -35,7 +38,12 @@ export function SeatMap({
   );
   return (
     <div className="seat-map">
-      <SeatLegend live={!readOnly} />
+      <SeatLegend
+        live={!readOnly}
+        owned={seats.some(
+          (s) => s.status === "SOLD" && ownedSeatIds.includes(s.seatId),
+        )}
+      />
       <p className="seat-map-hint">
         {readOnly ? (
           "Seating preview"
@@ -95,6 +103,7 @@ export function SeatMap({
                           onToggle={onToggle}
                           readOnly={readOnly}
                           watchers={othersSelecting[seat.seatId] ?? 0}
+                          owned={ownedSeatIds.includes(seat.seatId)}
                         />
                       ))}
                   </div>

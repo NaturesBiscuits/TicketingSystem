@@ -2634,26 +2634,37 @@ button.seat-selected:hover {
 .availability-tip {
   color: var(--muted-foreground);
 }
-.seat-contested {
+.seat-contested,
+.seat-owned {
   position: relative;
 }
-.seat-contested::after {
+/* Corner dots: red = another fan is looking, green = your ticket. */
+.seat-contested::after,
+.seat-owned::after {
   content: "";
   position: absolute;
-  top: -4px;
-  right: -4px;
-  width: 9px;
-  height: 9px;
+  z-index: 1;
+  top: -6px;
+  right: -6px;
+  width: 13px;
+  height: 13px;
   border: 2px solid var(--surface);
   border-radius: 50%;
+}
+.seat-contested::after {
   background: var(--action);
   animation: seat-contested-pulse 1.6s ease-in-out infinite;
 }
-.seat-swatch.seat-contested::after {
-  top: -3px;
-  right: -3px;
-  width: 7px;
-  height: 7px;
+.seat-owned::after {
+  background: #2e8b4a;
+}
+.seat-swatch.seat-contested::after,
+.seat-swatch.seat-owned::after {
+  top: -4px;
+  right: -4px;
+  width: 10px;
+  height: 10px;
+  border-width: 1.5px;
 }
 @keyframes seat-contested-pulse {
   50% {

@@ -7,6 +7,7 @@ export function Seat({
   onToggle,
   readOnly = false,
   watchers = 0,
+  owned = false,
 }: {
   seat: EventSeat;
   selected: boolean;
@@ -14,9 +15,12 @@ export function Seat({
   readOnly?: boolean;
   /** Other fans who have this seat selected right now. */
   watchers?: number;
+  /** The signed-in fan holds a ticket for this seat. */
+  owned?: boolean;
 }) {
   const contested = watchers > 0 && seat.status === "AVAILABLE";
-  const label = `${seat.sectionName}, row ${seat.seat.row}, seat ${seat.seat.number}, ${money(seat.price)}, ${selected ? "selected" : seat.status.toLowerCase()}${contested ? `, ${watchers === 1 ? "another fan has" : `${watchers} other fans have`} it selected` : ""}`;
+  const yours = owned && seat.status === "SOLD";
+  const label = `${seat.sectionName}, row ${seat.seat.row}, seat ${seat.seat.number}, ${money(seat.price)}, ${selected ? "selected" : seat.status.toLowerCase()}${yours ? ", your ticket" : ""}${contested ? `, ${watchers === 1 ? "another fan has" : `${watchers} other fans have`} it selected` : ""}`;
   if (readOnly)
     return (
       <span
@@ -25,6 +29,7 @@ export function Seat({
           "seat",
           `seat-${seat.status.toLowerCase()}`,
           contested && "seat-contested",
+          yours && "seat-owned",
         )}
       >
         {seat.seat.number}
@@ -38,6 +43,7 @@ export function Seat({
         `seat-${seat.status.toLowerCase()}`,
         selected && "seat-selected",
         contested && "seat-contested",
+        yours && "seat-owned",
       )}
       aria-label={label}
       aria-pressed={selected}

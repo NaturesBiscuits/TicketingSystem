@@ -1,4 +1,11 @@
-export function SeatLegend({ live = false }: { live?: boolean }) {
+export function SeatLegend({
+  live = false,
+  owned = false,
+}: {
+  live?: boolean;
+  /** Show the "Your ticket" key (the fan owns seats on this map). */
+  owned?: boolean;
+}) {
   return (
     <ul className="seat-legend" aria-label="Seat legend">
       {[
@@ -14,6 +21,9 @@ export function SeatLegend({ live = false }: { live?: boolean }) {
           : []),
         { label: "Held", className: "seat-held" },
         { label: "Sold", className: "seat-sold" },
+        ...(owned
+          ? [{ label: "Your ticket", className: "seat-sold seat-owned" }]
+          : []),
       ].map((item) => (
         <li key={item.label}>
           <span className={`seat-swatch ${item.className}`} />

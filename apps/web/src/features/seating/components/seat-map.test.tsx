@@ -59,6 +59,23 @@ describe("seat selection", () => {
     await userEvent.keyboard(" ");
     expect(toggle).toHaveBeenCalledWith(seats[0].seatId);
   });
+  it("marks sold seats the fan owns and only then shows the key", () => {
+    const seats = previewSeats(venue);
+    seats[1].status = "SOLD";
+    seats[2].status = "SOLD";
+    const { rerender } = render(<SeatMap venue={venue} seats={seats} />);
+    expect(screen.queryByText("Your ticket")).not.toBeInTheDocument();
+    rerender(
+      <SeatMap venue={venue} seats={seats} ownedSeatIds={[seats[1].seatId]} />,
+    );
+    expect(screen.getByText("Your ticket")).toBeInTheDocument();
+    const mine = screen.getByRole("button", { name: /seat 2, .*your ticket/ });
+    expect(mine).toHaveClass("seat-owned");
+    expect(mine).toBeDisabled();
+    const theirs = screen.getByRole("button", { name: /row A, seat 3/ });
+    expect(theirs).not.toHaveClass("seat-owned");
+    expect(theirs).not.toHaveAccessibleName(/your ticket/);
+  });
   it("caps local selection, clears unavailable selections, and isolates different events", () => {
     for (let i = 0; i < 10; i++)
       useBookingStore.getState().toggleSeat("one", String(i));

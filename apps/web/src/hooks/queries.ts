@@ -69,10 +69,11 @@ export const useWishlist = (enabled = true) =>
   });
 export const useUser = () =>
   useQuery({ queryKey: keys.user, queryFn: () => authService.getUser() });
-export const useTickets = () =>
+export const useTickets = (enabled = true) =>
   useQuery({
     queryKey: keys.tickets,
     queryFn: () => ticketsService.getUserTickets(),
+    enabled,
   });
 export const useOrders = () =>
   useQuery({

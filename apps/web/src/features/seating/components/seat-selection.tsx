@@ -8,6 +8,7 @@ import { useBookingStore } from "@/stores/booking.store";
 import {
   keys,
   useSeatAvailability,
+  useTickets,
   useUser,
   useWaitingRoom,
 } from "@/hooks/queries";
@@ -39,6 +40,13 @@ export function SeatSelection({ event }: { event: EventListing }) {
   const admitted = !queued || room.data?.status === "ADMITTED";
   const user = useUser();
   const signedOut = dataSource === "supabase" && user.isSuccess && !user.data;
+  // Mark seats the fan already bought. Supabase needs an account for that;
+  // demo mode keeps its sample tickets in the browser.
+  const tickets = useTickets(dataSource !== "supabase" || !!user.data);
+  const ownedSeatIds =
+    tickets.data
+      ?.filter((t) => t.eventId === event.id && t.status !== "CANCELLED")
+      .map((t) => t.seat.seatId) ?? [];
   const [signInOpen, setSignInOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
   const {
@@ -154,6 +162,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
             seats={availability.data}
             selectedSeatIds={selected}
             othersSelecting={presence.othersSelecting}
+            ownedSeatIds={ownedSeatIds}
             onToggle={(id) => {
               if (!reserve.isPending) toggleSeat(event.id, id);
             }}
