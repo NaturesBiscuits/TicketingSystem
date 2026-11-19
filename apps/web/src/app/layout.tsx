@@ -9,6 +9,7 @@ import "./globals.css";
 import { Providers } from "@/components/providers";
 import { Header } from "@/components/layout/header";
 import { Footer } from "@/components/layout/footer";
+import { HoldReminder } from "@/features/reservations/components/hold-reminder";
 export const metadata: Metadata = {
   title: { default: "Ticketing — Be there.", template: "%s | Ticketing" },
   description:
@@ -27,6 +28,7 @@ export default function RootLayout({
           <Header />
           <main id="main">{children}</main>
           <Footer />
+          <HoldReminder />
         </Providers>
       </body>
     </html>

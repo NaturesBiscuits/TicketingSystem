@@ -16,6 +16,36 @@ async function seatIds() {
     .map((s) => s.seatId);
 }
 beforeEach(resetMockState);
+describe("active holds", () => {
+  it("lists only the fan's unexpired active holds, soonest first", async () => {
+    const [a, b, c] = (await seatsService.getEventSeats(eventId))
+      .filter((s) => s.status === "AVAILABLE")
+      .map((s) => s.seatId);
+    const later = await service.createReservation(eventId, [a]);
+    const sooner = await service.createReservation(eventId, [b]);
+    const cancelled = await service.createReservation(eventId, [c]);
+    await service.cancelReservation(cancelled.id);
+    const s = getState();
+    s.reservations.find((r) => r.id === sooner.id)!.expiresAt = new Date(
+      Date.now() + 60_000,
+    ).toISOString();
+    s.reservations.push({
+      ...later,
+      id: "someone-else",
+      userId: "another-fan",
+    });
+    s.reservations.push({
+      ...later,
+      id: "ran-out",
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    writeState(s);
+    expect((await service.getActiveReservations()).map((r) => r.id)).toEqual([
+      sooner.id,
+      later.id,
+    ]);
+  });
+});
 describe("mock reservation lifecycle", () => {
   it("creates a ten-minute hold, persists it, and rejects a second hold for its seats", async () => {
     const ids = await seatIds();

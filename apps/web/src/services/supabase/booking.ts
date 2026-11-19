@@ -76,6 +76,23 @@ export const supabaseReservationsService: ReservationsService = {
     return loadReservation(data as string);
   },
   getReservation: loadReservation,
+  async getActiveReservations() {
+    // Signed out: nothing to remind about (and nothing RLS would return).
+    const { data } = await db().auth.getUser();
+    if (!data.user) return [];
+    // RLS limits rows to the caller's own reservations. Status can still read
+    // ACTIVE for a moment after expiry (until the sweep runs), so filter on
+    // the deadline too.
+    const rows = unwrap(
+      await db()
+        .from("reservations")
+        .select(RESERVATION_COLUMNS)
+        .eq("status", "ACTIVE")
+        .gt("expires_at", new Date().toISOString())
+        .order("expires_at", { ascending: true }),
+    ) as unknown as ReservationRow[];
+    return rows.map(mapReservation);
+  },
   async cancelReservation(id) {
     const { error } = await db().rpc("cancel_reservation", {
       p_reservation_id: id,

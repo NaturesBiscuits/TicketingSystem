@@ -66,6 +66,7 @@ function CheckoutContent({ reservation }: { reservation: Reservation }) {
     void client.invalidateQueries({
       queryKey: keys.seats(reservation.eventId),
     });
+    void client.invalidateQueries({ queryKey: keys.activeHolds });
   }, [client, reservation.id, reservation.eventId]);
   const [cardNumber, setCardNumber] = useState(cards[0].number);
   const [requestKey, rotateRequestKey] = usePaymentRequestKey(reservation.id);

@@ -21,6 +21,7 @@ export const keys = {
   event: (id: string) => ["events", id] as const,
   seats: (id: string) => ["seats", id] as const,
   reservation: (id: string) => ["reservations", id] as const,
+  activeHolds: ["holds", "active"] as const,
   user: ["user"] as const,
   venues: ["venues"] as const,
   organizerVenues: ["organizer", "venues"] as const,
@@ -96,6 +97,14 @@ export const useAnalytics = () =>
     queryKey: [...keys.organizer, "analytics"],
     queryFn: () => organizerService.getAnalytics(),
     refetchInterval: 15000,
+  });
+/** The fan's live holds, for the reminder that follows them around the site. */
+export const useActiveHolds = (enabled = true) =>
+  useQuery({
+    queryKey: keys.activeHolds,
+    queryFn: () => reservationsService.getActiveReservations(),
+    enabled,
+    refetchInterval: 30000,
   });
 export const useReservation = (id: string) =>
   useQuery({

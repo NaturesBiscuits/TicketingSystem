@@ -87,6 +87,19 @@ export const reservationsService: ReservationsService = {
       );
     return r;
   },
+  async getActiveReservations() {
+    await latency();
+    const s = getState();
+    const now = Date.now();
+    return s.reservations
+      .filter(
+        (r) =>
+          r.userId === activeUserId(s) &&
+          r.status === "ACTIVE" &&
+          Date.parse(r.expiresAt) > now,
+      )
+      .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
+  },
   async cancelReservation(id) {
     await latency();
     const s = getState();

@@ -78,6 +78,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
     onSuccess: (reservation) => {
       clear();
       client.setQueryData(keys.reservation(reservation.id), reservation);
+      void client.invalidateQueries({ queryKey: keys.activeHolds });
       router.push(routes.checkout(reservation.id));
     },
     onError: (error) => {

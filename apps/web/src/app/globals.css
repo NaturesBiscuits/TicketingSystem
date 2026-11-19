@@ -3270,3 +3270,93 @@ button.seat-selected:hover {
     display: none;
   }
 }
+
+/* Hold reminder: floats on every page while seats are on hold ------------- */
+.hold-reminder {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 50; /* above the page, below dialogs (60) */
+  width: min(320px, calc(100% - 32px));
+  background: var(--surface);
+  border-top: 4px solid var(--primary);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    0 12px 32px #25221f2e,
+    0 2px 6px #25221f1f;
+  animation: hold-reminder-in 0.25s ease-out;
+}
+.hold-reminder-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.hold-reminder-toggle > svg:first-child {
+  flex-shrink: 0;
+  color: var(--primary);
+}
+.hold-reminder-toggle time {
+  margin-left: auto;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.hold-reminder-body {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4);
+}
+.hold-reminder-event {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.hold-reminder-seats,
+.hold-reminder-note {
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--muted-foreground);
+}
+.hold-reminder-seats {
+  margin-bottom: var(--space-1);
+}
+.hold-reminder-urgent {
+  border-top-color: var(--destructive);
+}
+.hold-reminder-urgent .hold-reminder-toggle time,
+.hold-reminder-urgent .hold-reminder-toggle > svg:first-child {
+  color: var(--destructive);
+}
+@keyframes hold-reminder-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@media (max-width: 760px) {
+  .hold-reminder {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+  .hold-reminder-toggle {
+    padding: var(--space-2) var(--space-3);
+  }
+  .hold-reminder-body {
+    padding: 0 var(--space-3) var(--space-3);
+  }
+}

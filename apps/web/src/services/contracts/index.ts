@@ -33,6 +33,8 @@ export interface SeatsService {
 export interface ReservationsService {
   createReservation(eventId: string, seatIds: string[]): Promise<Reservation>;
   getReservation(id: string): Promise<Reservation>;
+  /** The current fan's unexpired holds, soonest to expire first. */
+  getActiveReservations(): Promise<Reservation[]>;
   cancelReservation(id: string): Promise<Reservation>;
   /**
    * Pays for and confirms a hold. Retrying with the same requestKey is safe:
