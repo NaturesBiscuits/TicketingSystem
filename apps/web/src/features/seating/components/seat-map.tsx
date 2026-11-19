@@ -1,4 +1,5 @@
 "use client";
+import type { CSSProperties } from "react";
 import type { EventSeat, Venue } from "@/types/domain";
 import { money } from "@/lib/utils";
 import { Seat } from "./seat";
@@ -19,13 +20,34 @@ export function SeatMap({
   /** seatId -> other fans who have it selected right now (live presence). */
   othersSelecting?: Record<string, number>;
 }) {
+  // The widest row sets one seat size for the whole map, so narrow screens can
+  // scale every seat to fit instead of scrolling sideways (see globals.css).
+  const widestRow = Math.max(
+    1,
+    ...venue.sections.flatMap((section) =>
+      section.rows.map(
+        (row) =>
+          seats.filter(
+            (s) => s.seat.sectionId === section.id && s.seat.row === row,
+          ).length,
+      ),
+    ),
+  );
   return (
     <div className="seat-map">
       <SeatLegend live={!readOnly} />
       <p className="seat-map-hint">
-        {readOnly
-          ? "Seating preview"
-          : "Choose your seats. Use Tab to move and Enter or Space to select."}
+        {readOnly ? (
+          "Seating preview"
+        ) : (
+          <>
+            Choose your seats.
+            <span className="keyboard-hint">
+              {" "}
+              Use Tab to move and Enter or Space to select.
+            </span>
+          </>
+        )}
       </p>
       <div
         className="seat-map-scroll"
@@ -33,7 +55,10 @@ export function SeatMap({
         role="region"
         aria-label={`${venue.name} seating map`}
       >
-        <div className="seat-map-inner">
+        <div
+          className="seat-map-inner"
+          style={{ "--seats-per-row": widestRow } as CSSProperties}
+        >
           <div className="stage">STAGE / FRONT</div>
           {venue.sections.map((section) => (
             <section
