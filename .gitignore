@@ -9,3 +9,7 @@ test-results/
 .env*
 !.env.example
 .DS_Store
+
+# Local AI assistant files
+CLAUDE.md
+.claude/
