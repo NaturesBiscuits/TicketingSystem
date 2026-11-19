@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --background: #fff2f2;
   --foreground: #211e1b;
   --primary: #f54927;
@@ -16,6 +17,21 @@
   --input: #c7b3a9;
   --ring: #a82b13;
   --surface: #fffaf6;
+  /* Seats: map, legend and the hold reminder's chips. */
+  --seat-available: #e6edce;
+  --seat-available-foreground: #314336;
+  --seat-available-border: #9eb17a;
+  --seat-available-hover: #c3d69c;
+  --seat-held: #f3d9ac;
+  --seat-held-foreground: #74520e;
+  --seat-held-border: #bf903e;
+  --seat-sold: #ddd5d0;
+  --seat-sold-foreground: #746d67;
+  --success: #4d6a3b;
+  --success-strong: #2e8b4a;
+  --border-strong: #caa79b;
+  --overlay: #25221f99;
+  --shadow-color: #25221f;
   --radius: 0.375rem;
   --font-body: "DM Sans", sans-serif;
   --font-display: "Barlow Condensed", sans-serif;
@@ -37,4 +53,66 @@
   --radius-sm: 0.25rem;
   --radius-lg: 0.75rem;
   --content-width: 1240px;
+}
+
+/* Dark theme: set on <html> by the inline script in app/layout.tsx (saved
+   choice, else the system setting) and by the header's theme switch. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #171412;
+  --foreground: #f4e9e4;
+  --primary: #f54927;
+  --primary-foreground: #1b1411;
+  --action: #ff6f4d;
+  --action-hover: #ff8a6d;
+  --secondary: #3a2420;
+  --secondary-foreground: #f4e9e4;
+  --muted: #29221f;
+  --muted-foreground: #b6a69f;
+  --accent: #27311f;
+  --accent-foreground: #f4e9e4;
+  --destructive: #ff7a68;
+  --border: #3b322e;
+  --input: #5c4f49;
+  --ring: #ff8a6d;
+  --surface: #211b18;
+  --seat-available: #2a3620;
+  --seat-available-foreground: #d4e3b3;
+  --seat-available-border: #5f7a45;
+  --seat-available-hover: #364529;
+  --seat-held: #47361a;
+  --seat-held-foreground: #f2d08c;
+  --seat-held-border: #a17b34;
+  --seat-sold: #2c2523;
+  --seat-sold-foreground: #81746e;
+  --success: #a5cf82;
+  --success-strong: #4cc06d;
+  --border-strong: #4a3d38;
+  --overlay: #000000b3;
+  --shadow-color: #000000;
+}
+/* Brand-orange blocks, posters and selected seats keep their light-theme
+   colours in dark mode: they are artwork, not page chrome. */
+:root[data-theme="dark"]
+  :is(
+    .announcement,
+    .auth-intro,
+    .closing-callout,
+    .event-poster,
+    .hero-placeholder,
+    .seat-selected
+  ) {
+  --background: #fff2f2;
+  --foreground: #211e1b;
+  --primary-foreground: #fffaf6;
+  --surface: #fffaf6;
+  --secondary: #f9dfd9;
+  --muted-foreground: #70635e;
+  --action: #c93518;
+  --action-hover: #a82b13;
+}
+/* The footer and the hero caption are dark panels in both themes. */
+:root[data-theme="dark"] :is(.site-footer, .hero-feature-caption) {
+  --foreground: #0e0c0b;
+  --background: #f4e9e4;
 }

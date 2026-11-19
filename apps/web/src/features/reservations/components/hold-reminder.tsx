@@ -115,11 +115,19 @@ function HoldRow({ hold }: { hold: Reservation }) {
           {clock.formatted}
         </time>
       </div>
-      <p className="hold-reminder-seats">
-        {hold.items
-          .map((item) => `${item.sectionName} ${item.row}${item.number}`)
-          .join(" · ")}
-      </p>
+      <div className="hold-reminder-seats">
+        <span className="sr-only">Seats: </span>
+        {seatsBySection(hold).map(({ section, seats }) => (
+          <div className="hold-seat-group" key={section}>
+            <span className="hold-seat-section">{section}</span>
+            {seats.map((seat) => (
+              <span className="hold-seat-chip" key={seat}>
+                {seat}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
       <Button asChild size="sm" className="full-width">
         <Link href={routes.checkout(hold.id)}>
           Finish checkout
@@ -128,4 +136,15 @@ function HoldRow({ hold }: { hold: Reservation }) {
       </Button>
     </li>
   );
+}
+
+/** "Floor A5, Floor A6, Orchestra B5" -> Floor [A5 A6], Orchestra [B5]. */
+function seatsBySection(hold: Reservation) {
+  const groups = new Map<string, string[]>();
+  for (const item of hold.items) {
+    const seats = groups.get(item.sectionName) ?? [];
+    seats.push(`${item.row}${item.number}`);
+    groups.set(item.sectionName, seats);
+  }
+  return [...groups].map(([section, seats]) => ({ section, seats }));
 }

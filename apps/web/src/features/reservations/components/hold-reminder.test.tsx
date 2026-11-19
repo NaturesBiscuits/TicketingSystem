@@ -41,6 +41,18 @@ describe("hold reminder", () => {
     });
     expect(reminder).toHaveTextContent("2 seats on hold");
     expect(reminder).toHaveTextContent(/0?9:\d\d|10:00/);
+    // Seats are grouped by section, one chip per seat.
+    const chips = [...reminder.querySelectorAll(".hold-seat-chip")].map(
+      (chip) => chip.textContent,
+    );
+    expect(chips).toEqual(
+      hold.items.map((item) => `${item.row}${item.number}`),
+    );
+    expect(
+      [...reminder.querySelectorAll(".hold-seat-section")].map(
+        (s) => s.textContent,
+      ),
+    ).toEqual([...new Set(hold.items.map((item) => item.sectionName))]);
     expect(
       screen.getByRole("link", { name: /Finish checkout/ }),
     ).toHaveAttribute("href", `/checkout/${hold.id}`);

@@ -380,11 +380,15 @@ textarea {
 .hero-bottom-note {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-4);
   margin-top: var(--space-12);
-  color: var(--muted-foreground);
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.hero-bottom-note svg {
+  color: var(--primary);
 }
 .hero-feature {
   transform: rotate(2deg);
@@ -676,11 +680,11 @@ textarea {
   grid-template-columns: 100px 1fr 100px 24px;
   gap: var(--space-6);
   align-items: center;
-  border-top: 1px solid #caa79b;
+  border-top: 1px solid var(--border-strong);
   padding-block: var(--space-6);
 }
 .event-row:last-child {
-  border-bottom: 1px solid #caa79b;
+  border-bottom: 1px solid var(--border-strong);
 }
 .event-row:hover {
   color: var(--primary);
@@ -1130,22 +1134,22 @@ textarea {
   flex-shrink: 0;
 }
 .seat-available {
-  background: var(--accent);
-  color: #314336;
-  border: 1px solid #9eb17a;
+  background: var(--seat-available);
+  color: var(--seat-available-foreground);
+  border: 1px solid var(--seat-available-border);
 }
 button.seat-available:hover {
-  background: #c3d69c;
+  background: var(--seat-available-hover);
   transform: translateY(-2px);
 }
 .seat-held {
-  background: #f3d9ac;
-  color: #74520e;
-  border: 1px dashed #bf903e;
+  background: var(--seat-held);
+  color: var(--seat-held-foreground);
+  border: 1px dashed var(--seat-held-border);
 }
 .seat-sold {
-  background: #ddd5d0;
-  color: #746d67;
+  background: var(--seat-sold);
+  color: var(--seat-sold-foreground);
 }
 .seat-selected,
 button.seat-selected:hover {
@@ -1192,7 +1196,7 @@ button.seat-selected:hover {
   justify-content: space-between;
   gap: var(--space-4);
   padding-block: var(--space-3);
-  border-bottom: 1px solid #cba99c;
+  border-bottom: 1px solid var(--border-strong);
   font-size: var(--text-xs);
 }
 .reservation-summary li strong {
@@ -1296,7 +1300,7 @@ button.seat-selected:hover {
 }
 .mock-payment > svg:last-child {
   margin-left: auto;
-  color: #45652a;
+  color: var(--success);
 }
 .checkout-assurance {
   display: flex;
@@ -1379,7 +1383,7 @@ button.seat-selected:hover {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: #25221f99;
+  background: var(--overlay);
   z-index: 60;
 }
 .dialog-content {
@@ -2653,7 +2657,7 @@ button.seat-selected:hover {
   font-variant-numeric: tabular-nums;
 }
 .presence-pill svg {
-  color: #4d6a3b;
+  color: var(--success);
 }
 .availability-tip {
   color: var(--muted-foreground);
@@ -2680,7 +2684,7 @@ button.seat-selected:hover {
   animation: seat-contested-pulse 1.6s ease-in-out infinite;
 }
 .seat-owned::after {
-  background: #2e8b4a;
+  background: var(--success-strong);
 }
 .seat-swatch.seat-contested::after,
 .seat-swatch.seat-owned::after {
@@ -2838,7 +2842,7 @@ button.seat-selected:hover {
   background: var(--accent);
 }
 .scan-result.scan-ok > svg {
-  color: #4d6a3b;
+  color: var(--success);
 }
 .scan-result.scan-no {
   background: var(--secondary);
@@ -2865,7 +2869,7 @@ button.seat-selected:hover {
   font-variant-numeric: tabular-nums;
 }
 .scan-log .scan-ok strong {
-  color: #4d6a3b;
+  color: var(--success);
 }
 .scan-log .scan-no strong {
   color: var(--destructive);
@@ -3014,7 +3018,7 @@ button.seat-selected:hover {
   background: var(--accent);
 }
 .lab-pass > svg {
-  color: #4d6a3b;
+  color: var(--success);
 }
 .lab-fail {
   background: var(--secondary);
@@ -3060,7 +3064,7 @@ button.seat-selected:hover {
   font-variant-numeric: tabular-nums;
 }
 .lab-audit .ok svg {
-  color: #4d6a3b;
+  color: var(--success);
 }
 .lab-audit .bad {
   color: var(--destructive);
@@ -3282,8 +3286,8 @@ button.seat-selected:hover {
   border-top: 4px solid var(--primary);
   border-radius: var(--radius-sm);
   box-shadow:
-    0 12px 32px #25221f2e,
-    0 2px 6px #25221f1f;
+    0 12px 32px color-mix(in srgb, var(--shadow-color) 18%, transparent),
+    0 2px 6px color-mix(in srgb, var(--shadow-color) 12%, transparent);
   animation: hold-reminder-in 0.25s ease-out;
 }
 .hold-reminder-toggle {
@@ -3357,10 +3361,32 @@ button.seat-selected:hover {
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+/* Held seats as chips, styled like held seats on the map. */
 .hold-reminder-seats {
-  margin: 0 0 var(--space-1);
-  font-size: 0.7rem;
-  color: var(--muted-foreground);
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.hold-seat-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+.hold-seat-section {
+  margin-right: var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.hold-seat-chip {
+  padding: 0.15rem 0.5rem;
+  border: 1px dashed var(--seat-held-border);
+  border-radius: 4px;
+  background: var(--seat-held);
+  color: var(--seat-held-foreground);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .hold-reminder-urgent {
   border-top-color: var(--destructive);
@@ -3389,4 +3415,14 @@ button.seat-selected:hover {
   .hold-reminder-list {
     padding: 0 var(--space-3) var(--space-3);
   }
+}
+
+/* Theme switch ------------------------------------------------------------ */
+.theme-toggle {
+  flex-shrink: 0;
+}
+.theme-toggle-placeholder {
+  display: block;
+  width: 20px;
+  height: 20px;
 }

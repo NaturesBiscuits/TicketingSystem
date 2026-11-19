@@ -6,6 +6,7 @@ import { routes } from "@/constants/routes";
 import { useUser } from "@/hooks/queries";
 import { Button } from "@/components/ui/button";
 import { Navigation } from "./navigation";
+import { ThemeToggle } from "./theme-toggle";
 export function Header() {
   const [open, setOpen] = useState(false);
   const { data: user } = useUser();
@@ -35,6 +36,7 @@ export function Header() {
                 <ArrowUpRight size={14} />
               </Link>
             )}
+            <ThemeToggle />
             <Button variant="outline" size="sm" asChild>
               <Link href={user ? routes.profile : routes.login}>
                 <UserRound size={16} />
