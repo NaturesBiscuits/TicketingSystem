@@ -64,6 +64,6 @@ describe("concurrency lab", () => {
     expect(isScenario("drop table")).toBe(false);
     expect(clampBots(500)).toBe(100);
     expect(clampBots(1)).toBe(2);
-    expect(clampBots("nope")).toBe(50);
+    expect(clampBots("nope")).toBe(100);
   });
 });

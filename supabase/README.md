@@ -138,6 +138,7 @@ Five more migrations turn the schema into a working box office. Every multi-row 
 | `20261118110000_ticket_check_in.sql`            | Door check-in: `get_ticket_pass` (owner-only QR payload), `check_in_ticket` (staff), `event_check_in_summary`, the `ticket_scans` log                                                                |
 | `20261118110100_concurrency_lab.sql`            | The Concurrency Lab: sandbox flags, a one-run-at-a-time lease, bot impersonation limited to the sandbox, `lab_verify` self-audit, public `lab_overview`                                              |
 | `20261121090000_demo_accounts.sql`              | Shared demo accounts: `demo_accounts`, a lock on their login details, and `reset_demo_accounts` run nightly by `pg_cron`                                                                             |
+| `20261122090000_lab_trace_limits.sql`           | Lab: traced calls and `lab_snapshot` for the read-only database terminal, and run budgets per visitor and site-wide (`lab_begin_visitor`, `lab_visits`)                                              |
 
 ### How a seat is sold exactly once
 
@@ -167,6 +168,8 @@ A pass is `TKT1.<ticket id>.<check_in_secret>`. The secret is 128 random bits, n
 
 - Bots can act only on the sandbox event (`events.is_sandbox`, hidden from the catalogue); `lab_reset` refuses any other event.
 - One run at a time: `lab_begin` takes a lease row `FOR UPDATE`, rejects overlapping runs with `LAB_BUSY` and enforces a 3-second cool-down. A crashed run's lease expires after 30 seconds.
+- Run budgets, so the free-tier database can't be kept busy all day: the route starts runs through `lab_begin_visitor`, which allows 3 runs per visitor per 10 minutes and 60 runs per hour site-wide, and answers `LAB_LIMIT` with the seconds to wait. A visitor is an HMAC of their IP address made by the server route; the address is never stored, and visits older than a day are deleted. Refused runs don't count.
+- The database terminal on `/lab` is read-only. The racing requests go through `lab_reserve_traced`, `lab_webhook_traced` and `lab_scan_traced`, which run the same call in a savepoint and return what Postgres saw: backend pid, transaction id, the database clock, and the error it raised. `lab_snapshot` returns the sandbox rows before `lab_finish` audits them.
 - Every acting `lab_*` function is `service_role` only; browsers can read `lab_overview` and nothing else.
 - The sandbox (organizer, 50-seat venue, event, bots) is data in `lab-catalog.sql`: seeded locally, loaded on hosted with `db query --remote --file supabase/lab-catalog.sql`. It has no emails, passwords or real fans, and running it twice changes nothing.
 - Lease updates carry an explicit `WHERE`: Supabase's API connections load `pg_safeupdate`, which rejects bare `UPDATE`s (pgTAP runs as `postgres` and would not notice).
@@ -190,6 +193,7 @@ A second region that also sells seats would, during a network partition, let bot
 - `tests/check_in_test.sql`: pass ownership, staff-only scanning, admit once then `ALREADY_USED`, forged and wrong-event passes, the scan log and summary.
 - `tests/demo_account_test.sql`: the demo account's password, email and phone can't change while other users' can, only the owner can reset it, the reset removes only that account's activity (another fan's ticket survives), a second reset changes nothing, and the nightly schedule.
 - `tests/lab_test.sql`: browsers can't drive the lab, the lease and cool-down, bots limited to the sandbox, reset between runs, and the self-audit for each scenario.
+- `tests/lab_trace_test.sql`: the traced calls report pid, xid and timings and return refusals as data while still rolling them back, webhooks can't reach non-sandbox payments, the snapshot, and the run budgets (3 per visitor, 60 site-wide, refused runs not counted, old visits pruned, raw IPs rejected).
 - `scripts/concurrency-test.mjs` (local only) runs real concurrency over HTTP:
   - 50 fans on 1 seat: exactly 1 winner;
   - overlapping 2-seat requests: no double holds, no partial holds;

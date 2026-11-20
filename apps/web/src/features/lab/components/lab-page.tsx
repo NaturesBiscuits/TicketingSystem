@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -24,11 +24,14 @@ import {
 } from "@/components/shared/states";
 import { SeatMap } from "@/features/seating/components/seat-map";
 import { cn } from "@/lib/utils";
-import { getLabOverview, runLab } from "../api";
+import { LabLimitError, getLabOverview, runLab } from "../api";
+import { DbTerminal } from "./db-terminal";
 import {
+  DEFAULT_BOTS,
   MAX_BOTS,
   MIN_BOTS,
   type LabOverview,
+  type LabQuota,
   type LabRunResult,
   type LabScenario,
 } from "../lab";
@@ -102,9 +105,20 @@ function Lab() {
     refetchInterval: 10000,
   });
   const [scenario, setScenario] = useState<LabScenario>("same-seat");
-  const [bots, setBots] = useState(50);
+  const [bots, setBots] = useState(DEFAULT_BOTS);
+  // The database counts each visitor's runs; this only mirrors its answer.
+  const [quota, setQuota] = useState<LabQuota | null>(null);
+  const [wait, startWait] = useCountdown();
   const run = useMutation({
-    mutationFn: () => runLab(scenario, bots),
+    mutationFn: (race: { scenario: LabScenario; bots: number }) =>
+      runLab(race.scenario, race.bots),
+    onSuccess: (data) => {
+      setQuota(data.quota ?? null);
+      if (data.quota?.remaining === 0) startWait(data.quota.resetsInSeconds);
+    },
+    onError: (error) => {
+      if (error instanceof LabLimitError) startWait(error.retryAfter);
+    },
     onSettled: () => void client.invalidateQueries({ queryKey: keys.lab }),
   });
   if (overview.isPending) return <PageSkeleton cards={2} />;
@@ -126,82 +140,106 @@ function Lab() {
   const result = run.data;
   return (
     <div className="lab">
-      <section className="lab-controls" aria-labelledby="lab-pick">
-        <h2 id="lab-pick" className="sr-only">
-          Choose a race
-        </h2>
-        <div className="lab-scenarios" role="group" aria-label="Scenarios">
-          {scenarios.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              className={cn("lab-scenario", scenario === s.id && "active")}
-              aria-pressed={scenario === s.id}
-              onClick={() => setScenario(s.id)}
-            >
-              <span className="lab-scenario-number">0{i + 1}</span>
-              <s.icon size={22} strokeWidth={1.6} aria-hidden="true" />
-              <strong>{s.title}</strong>
-              <span>{s.race(bots)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="lab-run-bar">
-          <label className="lab-slider">
-            <span>
-              Concurrent requests <strong>{bots}</strong>
-            </span>
-            <input
-              type="range"
-              min={MIN_BOTS}
-              max={MAX_BOTS}
-              value={bots}
-              onChange={(e) => setBots(Number(e.target.value))}
-            />
-          </label>
-          <Button
-            disabled={run.isPending || overview.data.running}
-            onClick={() => run.mutate()}
-          >
-            <Play size={17} />
-            {run.isPending
-              ? "Racing…"
-              : overview.data.running
-                ? "Someone else is racing…"
-                : `Send ${bots} at once`}
-          </Button>
-          <Button variant="ghost" asChild>
-            <Link
-              href={routes.event(overview.data.eventSlug)}
-              target="_blank"
-              rel="noopener"
-            >
-              Watch as a fan
-              <ArrowUpRight size={16} />
-            </Link>
-          </Button>
-        </div>
-        <p className="fine-print">
-          <strong>Expect:</strong> {chosen.expect} The database checks this
-          itself after every run.
-        </p>
-        <InlineError error={run.error} />
-      </section>
-      <div className="lab-stage">
-        <LiveSandbox slug={overview.data.eventSlug} />
-        <section className="lab-results" aria-live="polite">
-          {result ? (
-            <RunResult result={result} />
-          ) : (
-            <div className="lab-results-empty">
-              <Play size={28} strokeWidth={1.4} aria-hidden="true" />
-              <p>
-                Pick a race and send the bots. Results show up here, checked by
-                the database.
-              </p>
+      <div className="lab-workbench">
+        <div className="lab-main">
+          <section className="lab-controls" aria-labelledby="lab-pick">
+            <h2 id="lab-pick" className="sr-only">
+              Choose a race
+            </h2>
+            <div className="lab-scenarios" role="group" aria-label="Scenarios">
+              {scenarios.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={cn("lab-scenario", scenario === s.id && "active")}
+                  aria-pressed={scenario === s.id}
+                  onClick={() => setScenario(s.id)}
+                >
+                  <span className="lab-scenario-number">0{i + 1}</span>
+                  <s.icon size={22} strokeWidth={1.6} aria-hidden="true" />
+                  <strong>{s.title}</strong>
+                  <span>{s.race(bots)}</span>
+                </button>
+              ))}
             </div>
-          )}
-        </section>
+            <div className="lab-run-bar">
+              <label className="lab-slider">
+                <span>
+                  Concurrent requests <strong>{bots}</strong>
+                </span>
+                <input
+                  type="range"
+                  min={MIN_BOTS}
+                  max={MAX_BOTS}
+                  value={bots}
+                  onChange={(e) => setBots(Number(e.target.value))}
+                />
+              </label>
+              <Button
+                disabled={
+                  run.isPending || overview.data.running || wait !== null
+                }
+                onClick={() => run.mutate({ scenario, bots })}
+              >
+                <Play size={17} />
+                {run.isPending
+                  ? "Racing…"
+                  : wait !== null
+                    ? `Next race in ${clock(wait)}`
+                    : overview.data.running
+                      ? "Someone else is racing…"
+                      : `Send ${bots} at once`}
+              </Button>
+              <Button variant="ghost" asChild>
+                <Link
+                  href={routes.event(overview.data.eventSlug)}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Watch as a fan
+                  <ArrowUpRight size={16} />
+                </Link>
+              </Button>
+            </div>
+            <p className="fine-print">
+              <strong>Expect:</strong> {chosen.expect} The database checks this
+              itself after every run.
+            </p>
+            <p className="fine-print lab-quota">
+              {quota && quota.remaining > 0 && wait === null && (
+                <strong>
+                  {quota.remaining} of {quota.limit} races left.{" "}
+                </strong>
+              )}
+              Each visitor gets 3 races every 10 minutes, so this free-tier
+              database stays quick for everyone.
+            </p>
+            <InlineError error={run.error} />
+          </section>
+          <div className="lab-stage">
+            <LiveSandbox slug={overview.data.eventSlug} />
+            <section className="lab-results" aria-live="polite">
+              {result ? (
+                <RunResult result={result} />
+              ) : (
+                <div className="lab-results-empty">
+                  <Play size={28} strokeWidth={1.4} aria-hidden="true" />
+                  <p>
+                    Pick a race and send the bots. Results show up here, checked
+                    by the database.
+                  </p>
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+        <DbTerminal
+          result={result}
+          running={run.isPending}
+          error={run.error?.message}
+          scenario={run.variables?.scenario ?? scenario}
+          bots={run.variables?.bots ?? bots}
+        />
       </div>
       <Scoreboard overview={overview.data} />
       <section className="lab-how" aria-labelledby="lab-how">
@@ -232,6 +270,31 @@ function Lab() {
       </section>
     </div>
   );
+}
+
+const clock = (seconds: number) =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+/** Seconds left until a run is allowed again, or null when it is. */
+function useCountdown(): [number | null, (seconds: number) => void] {
+  const [wait, setWait] = useState<{ until: number; now: number } | null>(null);
+  const waiting = wait !== null;
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setWait((w) => (w && now < w.until ? { ...w, now } : null));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [waiting]);
+  const start = (seconds: number) => {
+    const now = Date.now();
+    setWait({ until: now + seconds * 1000, now });
+  };
+  return [
+    wait ? Math.max(1, Math.ceil((wait.until - wait.now) / 1000)) : null,
+    start,
+  ];
 }
 
 /** The sandbox seat map, live: seats flip as the bots claim them. */

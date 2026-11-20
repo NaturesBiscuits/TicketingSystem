@@ -10,6 +10,18 @@ export async function getLabOverview(): Promise<LabOverview> {
   return data as LabOverview;
 }
 
+/** The visitor (or the whole site) used up its run budget for now. */
+export class LabLimitError extends APIError {
+  constructor(
+    message: string,
+    /** Seconds until the next run is allowed. */
+    public retryAfter: number,
+  ) {
+    super("INVALID_REQUEST", message);
+    this.name = "LabLimitError";
+  }
+}
+
 /** Runs happen on the server, which alone holds the key that drives the bots. */
 export async function runLab(
   scenario: LabScenario,
@@ -29,8 +41,13 @@ export async function runLab(
     );
   }
   const body = (await response.json().catch(() => null)) as
-    | (LabRunResult & { message?: string })
+    | (LabRunResult & { message?: string; retryAfter?: number })
     | null;
+  if (response.status === 429 && body?.retryAfter)
+    throw new LabLimitError(
+      body.message ?? "The lab needs a break. Try again shortly.",
+      body.retryAfter,
+    );
   if (!response.ok || !body?.summary)
     throw new APIError(
       "INVALID_REQUEST",

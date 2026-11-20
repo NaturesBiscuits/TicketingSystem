@@ -10,6 +10,7 @@ export const LAB_SCENARIOS = [
 export type LabScenario = (typeof LAB_SCENARIOS)[number];
 export const MIN_BOTS = 2;
 export const MAX_BOTS = 100;
+export const DEFAULT_BOTS = 100;
 
 export interface LabSeat {
   seatId: string;
@@ -24,7 +25,29 @@ export interface LabAttempt {
   /** HELD, SEAT_UNAVAILABLE, ORDER, ADMITTED, ALREADY_USED, ... */
   outcome: string;
   detail?: string;
+  /** The error message Postgres raised, when it refused. */
+  message?: string;
+  /** Round trip from the server route, in ms. */
   ms: number;
+  /** What Postgres itself reported for this request. */
+  trace?: LabTrace;
+}
+/** One request as the database saw it (from the lab_*_traced functions). */
+export interface LabTrace {
+  /** Backend process that served it. Requests share pooled connections. */
+  pid: number;
+  /** Transaction id; null when the call wrote nothing. */
+  xid: string | null;
+  /** When Postgres finished it, in ms after the first request reached it. */
+  at: number;
+  /** Time spent inside the database, including any wait for a row lock. */
+  dbMs: number;
+}
+/** The sandbox rows after the race, read by lab_snapshot. */
+export interface LabSnapshot {
+  seats: { seat: string; status: string; holder: string | null }[];
+  orders: { order: string; tickets: number }[];
+  scans: { result: string; gate: string; count: number }[];
 }
 export interface LabSummary {
   attempts: number;
@@ -58,9 +81,20 @@ export interface LabRunResult {
   runId: string;
   scenario: LabScenario;
   bots: number;
+  /** Seats in the sandbox when the run began. */
+  seatCount?: number;
   attempts: LabAttempt[];
   summary: LabSummary;
   verification: LabVerification;
+  snapshot?: LabSnapshot;
+  quota?: LabQuota;
+}
+/** This visitor's run budget, counted by the database. */
+export interface LabQuota {
+  limit: number;
+  remaining: number;
+  /** Seconds until the oldest run in the window stops counting. */
+  resetsInSeconds: number;
 }
 export interface LabOverview {
   ready: boolean;
@@ -86,7 +120,9 @@ export const isScenario = (value: unknown): value is LabScenario =>
 
 export const clampBots = (value: unknown) => {
   const n = Math.round(Number(value));
-  return Number.isFinite(n) ? Math.min(MAX_BOTS, Math.max(MIN_BOTS, n)) : 50;
+  return Number.isFinite(n)
+    ? Math.min(MAX_BOTS, Math.max(MIN_BOTS, n))
+    : DEFAULT_BOTS;
 };
 
 const byRow = (seats: LabSeat[], row: string) =>
