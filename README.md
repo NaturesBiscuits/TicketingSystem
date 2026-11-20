@@ -48,6 +48,8 @@ Signup opens `/verify-email` when confirmation is required. Users enter the emai
 
 To verify manually: create an account at `/register`, enter the emailed code at `/verify-email`, edit your name at `/profile`, reload, sign out, and sign back in. Also test an incorrect code, expiry, resending after 60 seconds, and password recovery. Check Authentication → Users and Table Editor → profiles for the new account. An HTTP 401 or invalid API key error still requires correcting the project URL/key; frontend setup cannot bypass it.
 
+**Sample account.** `/login` always shows a shared sample login for reviewers (`guest@ticketing.example`, defined in `apps/web/src/features/auth/demo-account.ts`) with a button that fills it in. The account must exist as a confirmed Customer in the Supabase project the site uses. Create it in Authentication → Users → Add user with **Auto Confirm User** ticked, or with an SQL insert into `auth.users` plus `auth.identities`. The login is public, so keep it a Customer, never an organizer or a real person's account. If you change it, update both the Auth user and `demo-account.ts`.
+
 For an organizer test account, create a confirmed Auth user, then promote that specific profile through the trusted SQL Editor. Public registration always creates a Customer. In Supabase mode, organizer venue and event editing writes to the database through atomic functions that check organizer membership; in demo mode it edits local mock data.
 
 ## Routes

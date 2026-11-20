@@ -16,6 +16,7 @@ vi.mock("@/services", () => ({
 }));
 
 import { AuthForm } from "./auth-form";
+import { demoAccount } from "../demo-account";
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -143,5 +144,40 @@ describe("real auth forms", () => {
       "Invalid login credentials",
     );
     expect(mocks.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("sample account notice", () => {
+  it("shows the sample login and fills the form on request", async () => {
+    mocks.login.mockResolvedValue({
+      id: "guest",
+      name: "Guest Reviewer",
+      email: demoAccount.email,
+      role: "CUSTOMER",
+    });
+    render(<AuthForm mode="login" />, { wrapper: createTestWrapper().wrapper });
+    expect(screen.getByText(demoAccount.email)).toBeInTheDocument();
+    expect(screen.getByText(demoAccount.password)).toBeInTheDocument();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Fill in the sample account" }),
+    );
+    expect(screen.getByLabelText("Email address")).toHaveValue(
+      demoAccount.email,
+    );
+    expect(screen.getByLabelText("Password")).toHaveValue(demoAccount.password);
+    expect(mocks.login).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() =>
+      expect(mocks.login).toHaveBeenCalledWith(
+        expect.objectContaining(demoAccount),
+      ),
+    );
+  });
+
+  it("never appears on the sign-up form", () => {
+    render(<AuthForm mode="register" />, {
+      wrapper: createTestWrapper().wrapper,
+    });
+    expect(screen.queryByText("Just looking around?")).toBeNull();
   });
 });

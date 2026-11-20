@@ -16,6 +16,8 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/shared/form-field";
 import { InlineError } from "@/components/shared/states";
 import { rememberEmailConfirmation } from "../email-confirmation";
+import { demoAccount } from "../demo-account";
+import { DemoAccountNotice } from "./demo-account-notice";
 
 export function AuthForm({
   mode,
@@ -76,6 +78,7 @@ export function AuthForm({
     register,
     handleSubmit,
     resetField,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -102,6 +105,11 @@ export function AuthForm({
       router.refresh();
     },
   });
+  const fillDemoAccount = () => {
+    const options = { shouldDirty: true, shouldValidate: true };
+    setValue("email", demoAccount.email, options);
+    setValue("password", demoAccount.password, options);
+  };
   const submit = handleSubmit((values) =>
     exclusive(() => mutation.mutateAsync(values).catch(() => undefined)),
   );
@@ -127,6 +135,9 @@ export function AuthForm({
         </p>
       </div>
       <div className="auth-form-wrap">
+        {mode === "login" && (
+          <DemoAccountNotice account={demoAccount} onUse={fillDemoAccount} />
+        )}
         {mode === "login" && (
           <Link href={routes.register} className="auth-signup-callout">
             <span>
