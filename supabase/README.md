@@ -137,6 +137,7 @@ Five more migrations turn the schema into a working box office. Every multi-row 
 | `20261118100000_wishlists.sql`                  | `wishlist_items`: fans save events. Private per fan (RLS); the owner always comes from the session; only visible events can be saved                                                                 |
 | `20261118110000_ticket_check_in.sql`            | Door check-in: `get_ticket_pass` (owner-only QR payload), `check_in_ticket` (staff), `event_check_in_summary`, the `ticket_scans` log                                                                |
 | `20261118110100_concurrency_lab.sql`            | The Concurrency Lab: sandbox flags, a one-run-at-a-time lease, bot impersonation limited to the sandbox, `lab_verify` self-audit, public `lab_overview`                                              |
+| `20261121090000_demo_accounts.sql`              | Shared demo accounts: `demo_accounts`, a lock on their login details, and `reset_demo_accounts` run nightly by `pg_cron`                                                                             |
 
 ### How a seat is sold exactly once
 
@@ -170,6 +171,15 @@ A pass is `TKT1.<ticket id>.<check_in_secret>`. The secret is 128 random bits, n
 - The sandbox (organizer, 50-seat venue, event, bots) is data in `lab-catalog.sql`: seeded locally, loaded on hosted with `db query --remote --file supabase/lab-catalog.sql`. It has no emails, passwords or real fans, and running it twice changes nothing.
 - Lease updates carry an explicit `WHERE`: Supabase's API connections load `pg_safeupdate`, which rejects bare `UPDATE`s (pgTAP runs as `postgres` and would not notice).
 
+### Shared demo account
+
+`/login` prints a sample login so reviewers can try the app without registering. Because everyone shares it, it is listed in `ticketing_private.demo_accounts` and gets two protections:
+
+- **Locked login details.** A `BEFORE UPDATE` trigger on `auth.users` keeps the password, email and phone of a listed account unchanged. The Auth API still answers 200 when a visitor tries, but nothing changes, so the login on the page keeps working. To change the password yourself, remove the account from `demo_accounts` first (see the end of `demo-account.sql`).
+- **Nightly reset.** `reset_demo_accounts()` runs at 03:00 Asia/Manila (19:00 UTC) via `pg_cron`. It deletes that account's tickets, orders, payments, holds, saved events, queue places and MFA factors, frees its seats in one statement (one live-map broadcast per event) and restores its display name. Other users are never touched. Run it by hand from the SQL Editor with `select ticketing_private.reset_demo_accounts();`; it returns what it removed.
+
+The account itself is data in `demo-account.sql` (hosted only; run it after the migrations). It is a confirmed Customer, and running the file twice changes nothing.
+
 ### Deliberately not built: multi-region writes
 
 A second region that also sells seats would, during a network partition, let both sides sell the same seat (split-brain). Real ticketing systems keep **one writer per event's inventory**. Other regions can serve read-only copies (event pages, cached seat maps), but every hold and confirmation goes to the primary. To scale out later, partition the writer per event rather than replicating writes. This project keeps a single primary on purpose.
@@ -178,6 +188,7 @@ A second region that also sells seats would, during a network partition, let bot
 
 - `tests/booking_test.sql` (pgTAP): permissions per role, all-or-nothing holds, expiry and reclaim, idempotent payments and webhooks, refunds after expiry, one ticket per seat, queue enforcement and capacity, organizer RPCs, broadcasts, and the cron schedule.
 - `tests/check_in_test.sql`: pass ownership, staff-only scanning, admit once then `ALREADY_USED`, forged and wrong-event passes, the scan log and summary.
+- `tests/demo_account_test.sql`: the demo account's password, email and phone can't change while other users' can, only the owner can reset it, the reset removes only that account's activity (another fan's ticket survives), a second reset changes nothing, and the nightly schedule.
 - `tests/lab_test.sql`: browsers can't drive the lab, the lease and cool-down, bots limited to the sandbox, reset between runs, and the self-audit for each scenario.
 - `scripts/concurrency-test.mjs` (local only) runs real concurrency over HTTP:
   - 50 fans on 1 seat: exactly 1 winner;
@@ -207,7 +218,7 @@ The hosted project has the first 11 migrations and the demo catalogue (see `veri
 
 1. `pnpm dlx supabase@3.1.0 login`, then `pnpm dlx supabase@3.1.0 link --project-ref <your-ref>`.
 2. `pnpm dlx supabase@3.1.0 db push --dry-run` and review the list, then run `db push`.
-3. Don't push `seed.sql` to the hosted project; it contains local-only fixture fans. For a catalogue to show, load `demo-catalog.sql` instead: `pnpm dlx supabase@3.1.0 db query --remote --file supabase/demo-catalog.sql`. It adds the app's 3 fictional venues and 12 upcoming events, with _After Hours_ using the waiting room (2 shoppers, 10 minutes each). It is owned by a "Demo Box Office" organizer that can't sign in, creates no fans, tickets or credentials, and running it twice changes nothing. You can also create your own events through the organizer screens. For the Concurrency Lab, also load `lab-catalog.sql` the same way.
+3. Don't push `seed.sql` to the hosted project; it contains local-only fixture fans. For a catalogue to show, load `demo-catalog.sql` instead: `pnpm dlx supabase@3.1.0 db query --remote --file supabase/demo-catalog.sql`. It adds the app's 3 fictional venues and 12 upcoming events, with _After Hours_ using the waiting room (2 shoppers, 10 minutes each). It is owned by a "Demo Box Office" organizer that can't sign in, creates no fans, tickets or credentials, and running it twice changes nothing. You can also create your own events through the organizer screens. For the Concurrency Lab, also load `lab-catalog.sql` the same way. For the sample login on `/login`, run `demo-account.sql` in the SQL Editor (after the demo accounts migration).
 4. Set `NEXT_PUBLIC_DATA_SOURCE=supabase` and the hosted `SUPABASE_SECRET_KEY` (server-only) in the deployment environment.
 
 Never share a service-role key, database password, or access token in chat.

@@ -1,0 +1,68 @@
+# Keeps the free-tier Supabase project from pausing for inactivity (it pauses
+# after about a week without requests) and doubles as a health check: it reads
+# the public catalogue and signs in with the sample login printed on /login.
+# If either fails, the run fails and GitHub emails you.
+#
+# Needs two repository secrets (Settings -> Secrets and variables -> Actions):
+#   SUPABASE_URL                  https://<project-ref>.supabase.co
+#   SUPABASE_PUBLISHABLE_KEY      sb_publishable_...  (never the secret key)
+# Scheduled runs only happen on the default branch. GitHub turns schedules off
+# in public repos after 60 days without commits, and emails before it does.
+name: Keep Supabase awake
+
+on:
+  schedule:
+    # Mondays and Thursdays, 03:17 UTC: never more than 4 days apart.
+    - cron: "17 3 * * 1,4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Read catalogue and sign in as the sample account
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      # Public on purpose; keep in sync with apps/web/src/features/auth/demo-account.ts.
+      DEMO_EMAIL: guest@ticketing.example
+      DEMO_PASSWORD: Guest-Pass-2026!
+    steps:
+      - name: Check secrets are set
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_PUBLISHABLE_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY repository secrets."
+            exit 1
+          fi
+          case "$SUPABASE_PUBLISHABLE_KEY" in
+            sb_publishable_*) ;;
+            *) echo "::error::SUPABASE_PUBLISHABLE_KEY must be the publishable key (sb_publishable_...)."; exit 1 ;;
+          esac
+
+      - name: Read the public event catalogue
+        run: |
+          body=$(curl --silent --show-error --fail-with-body --retry 3 --retry-delay 10 \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+            "$SUPABASE_URL/rest/v1/events?select=id&limit=1")
+          echo "Catalogue responded: $body"
+          case "$body" in
+            \[*) ;;
+            *) echo "::error::Unexpected catalogue response."; exit 1 ;;
+          esac
+
+      - name: Sign in with the sample account
+        run: |
+          payload=$(jq -n --arg email "$DEMO_EMAIL" --arg password "$DEMO_PASSWORD" \
+            '{email: $email, password: $password}')
+          status=$(curl --silent --show-error --retry 3 --retry-delay 10 \
+            -o response.json -w "%{http_code}" \
+            -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -H "content-type: application/json" \
+            -d "$payload" "$SUPABASE_URL/auth/v1/token?grant_type=password")
+          if [ "$status" != "200" ]; then
+            echo "::error::Sample login failed (HTTP $status): $(jq -c '{error_code, msg}' response.json 2>/dev/null)"
+            exit 1
+          fi
+          echo "Sample login works."
