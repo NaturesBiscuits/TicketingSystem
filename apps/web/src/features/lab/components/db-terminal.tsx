@@ -49,16 +49,11 @@ export function DbTerminal({
       : (result?.runId ?? "idle");
   return (
     <aside className="lab-console" aria-labelledby="lab-console-title">
-      <p className="eyebrow">READ-ONLY DATABASE TERMINAL</p>
-      <h2 id="lab-console-title">WHAT POSTGRES SAW.</h2>
+      <h2 id="lab-console-title">POSTGRES TERMINAL.</h2>
       <div className="db-terminal">
         <div className="db-terminal-bar">
-          <span className="db-terminal-dots" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>postgres · ticketing · read-only</span>
+          <span>postgres · ticketing</span>
+          <span>{running ? "running" : "read-only"}</span>
         </div>
         <Screen
           key={screenKey}
@@ -68,9 +63,8 @@ export function DbTerminal({
         />
       </div>
       <p className="fine-print">
-        Every value comes from the database for this run: the backend process
-        (pid), the transaction id (xid) and its own clock. Results are laid out
-        as psql tables.
+        Read-only. Every value comes from the database for this run: the backend
+        process (pid), the transaction id (xid) and its own clock.
       </p>
     </aside>
   );

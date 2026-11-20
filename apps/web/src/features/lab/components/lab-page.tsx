@@ -155,13 +155,17 @@ function Lab() {
                   aria-pressed={scenario === s.id}
                   onClick={() => setScenario(s.id)}
                 >
-                  <span className="lab-scenario-number">0{i + 1}</span>
-                  <s.icon size={22} strokeWidth={1.6} aria-hidden="true" />
+                  <span className="lab-scenario-top">
+                    <span className="lab-scenario-number">0{i + 1}</span>
+                    <s.icon size={18} strokeWidth={1.6} aria-hidden="true" />
+                  </span>
                   <strong>{s.title}</strong>
-                  <span>{s.race(bots)}</span>
                 </button>
               ))}
             </div>
+            <p className="lab-brief">
+              {chosen.race(bots)} <strong>Expect:</strong> {chosen.expect}
+            </p>
             <div className="lab-run-bar">
               <label className="lab-slider">
                 <span>
@@ -201,10 +205,6 @@ function Lab() {
                 </Link>
               </Button>
             </div>
-            <p className="fine-print">
-              <strong>Expect:</strong> {chosen.expect} The database checks this
-              itself after every run.
-            </p>
             <p className="fine-print lab-quota">
               {quota && quota.remaining > 0 && wait === null && (
                 <strong>
@@ -212,26 +212,27 @@ function Lab() {
                 </strong>
               )}
               Each visitor gets 3 races every 10 minutes, so this free-tier
-              database stays quick for everyone.
+              database stays quick for everyone. The database audits every run
+              itself.
             </p>
             <InlineError error={run.error} />
           </section>
-          <div className="lab-stage">
-            <LiveSandbox slug={overview.data.eventSlug} />
-            <section className="lab-results" aria-live="polite">
-              {result ? (
-                <RunResult result={result} />
-              ) : (
-                <div className="lab-results-empty">
-                  <Play size={28} strokeWidth={1.4} aria-hidden="true" />
-                  <p>
-                    Pick a race and send the bots. Results show up here, checked
-                    by the database.
-                  </p>
-                </div>
-              )}
-            </section>
-          </div>
+          <section
+            className="lab-results"
+            aria-live="polite"
+            aria-label="Result of the latest race"
+          >
+            {result ? (
+              <RunResult result={result} />
+            ) : (
+              <p className="lab-results-empty">
+                <Play size={20} strokeWidth={1.4} aria-hidden="true" />
+                Pick a race and send the bots. The verdict shows up here,
+                checked by the database.
+              </p>
+            )}
+          </section>
+          <LiveSandbox slug={overview.data.eventSlug} />
         </div>
         <DbTerminal
           result={result}
@@ -241,33 +242,35 @@ function Lab() {
           bots={run.variables?.bots ?? bots}
         />
       </div>
-      <Scoreboard overview={overview.data} />
-      <section className="lab-how" aria-labelledby="lab-how">
-        <p className="eyebrow">NOTHING IS SIMULATED BUT THE PEOPLE</p>
-        <h2 id="lab-how">HOW A RACE RUNS.</h2>
-        <ol>
-          <li>
-            The server sends every request at the same moment. Each one is its
-            own HTTP call and its own database transaction, acting as a
-            different lab bot.
-          </li>
-          <li>
-            They hit the same functions real fans use: holding seats, paying,
-            the payment webhook and door check-in. A seat is claimed by one
-            conditional update, so only the first transaction to reach it
-            succeeds.
-          </li>
-          <li>
-            Afterwards the database audits the sandbox event: seats in two
-            holds, half-held groups, extra orders, duplicate tickets, double
-            admissions. Every count must be zero.
-          </li>
-          <li>
-            The sandbox is hidden from the catalogue and reset at the start of
-            each run. Only one run happens at a time.
-          </li>
-        </ol>
-      </section>
+      <div className="lab-band">
+        <Scoreboard overview={overview.data} />
+        <section className="lab-how" aria-labelledby="lab-how">
+          <p className="eyebrow">NOTHING IS SIMULATED BUT THE PEOPLE</p>
+          <h2 id="lab-how">HOW A RACE RUNS.</h2>
+          <ol>
+            <li>
+              The server sends every request at the same moment. Each one is its
+              own HTTP call and its own database transaction, acting as a
+              different lab bot.
+            </li>
+            <li>
+              They hit the same functions real fans use: holding seats, paying,
+              the payment webhook and door check-in. A seat is claimed by one
+              conditional update, so only the first transaction to reach it
+              succeeds.
+            </li>
+            <li>
+              Afterwards the database audits the sandbox event: seats in two
+              holds, half-held groups, extra orders, duplicate tickets, double
+              admissions. Every count must be zero.
+            </li>
+            <li>
+              The sandbox is hidden from the catalogue and reset at the start of
+              each run. Only one run happens at a time.
+            </li>
+          </ol>
+        </section>
+      </div>
     </div>
   );
 }
@@ -303,7 +306,9 @@ function LiveSandbox({ slug }: { slug: string }) {
   const seats = useSeatAvailability(event.data?.id ?? "");
   return (
     <section className="lab-map" aria-labelledby="lab-map-title">
-      <h2 id="lab-map-title">THE SANDBOX, LIVE.</h2>
+      <h2 id="lab-map-title" className="lab-subhead">
+        THE SANDBOX, LIVE
+      </h2>
       {event.isError ? (
         <ErrorState error={event.error} retry={() => void event.refetch()} />
       ) : !event.data || !seats.data ? (
@@ -332,9 +337,9 @@ function RunResult({ result }: { result: LabRunResult }) {
         )}
       >
         {verification.passed ? (
-          <CircleCheck size={28} aria-hidden="true" />
+          <CircleCheck size={22} aria-hidden="true" />
         ) : (
-          <CircleX size={28} aria-hidden="true" />
+          <CircleX size={22} aria-hidden="true" />
         )}
         <div>
           <strong>
@@ -363,48 +368,54 @@ function RunResult({ result }: { result: LabRunResult }) {
           </div>
         ))}
       </div>
-      <h3 className="lab-subhead">THE DATABASE’S OWN AUDIT</h3>
-      <ul className="lab-audit">
-        {audits.map((a) => {
-          const count = Number(verification[a.key]);
-          return (
-            <li key={a.key} className={count === 0 ? "ok" : "bad"}>
-              {count === 0 ? (
+      <div className="lab-results-detail">
+        <div>
+          <h3 className="lab-subhead">THE DATABASE’S OWN AUDIT</h3>
+          <ul className="lab-audit">
+            {audits.map((a) => {
+              const count = Number(verification[a.key]);
+              return (
+                <li key={a.key} className={count === 0 ? "ok" : "bad"}>
+                  {count === 0 ? (
+                    <CircleCheck size={16} aria-hidden="true" />
+                  ) : (
+                    <CircleX size={16} aria-hidden="true" />
+                  )}
+                  {a.label}
+                  <span>{count}</span>
+                </li>
+              );
+            })}
+            <li className={verification.expectedOutcome ? "ok" : "bad"}>
+              {verification.expectedOutcome ? (
                 <CircleCheck size={16} aria-hidden="true" />
               ) : (
                 <CircleX size={16} aria-hidden="true" />
               )}
-              {a.label}
-              <span>{count}</span>
+              {expectedCopy(result)}
             </li>
-          );
-        })}
-        <li className={verification.expectedOutcome ? "ok" : "bad"}>
-          {verification.expectedOutcome ? (
-            <CircleCheck size={16} aria-hidden="true" />
-          ) : (
-            <CircleX size={16} aria-hidden="true" />
-          )}
-          {expectedCopy(result)}
-        </li>
-      </ul>
-      <h3 className="lab-subhead">EVERY REQUEST</h3>
-      <ul className="lab-grid" aria-label="Each request and its outcome">
-        {result.attempts.map((a) => (
-          <li
-            key={a.actor}
-            className={a.won ? "won" : "lost"}
-            title={`${a.actor}: ${a.outcome.replaceAll("_", " ").toLowerCase()}${a.detail ? ` (${a.detail})` : ""} · ${a.ms} ms`}
-          >
-            <span className="sr-only">
-              {a.actor}: {a.won ? "won" : "refused"}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <p className="fine-print">
-        Hover a square to see the request. Filled squares won the race.
-      </p>
+          </ul>
+        </div>
+        <div>
+          <h3 className="lab-subhead">EVERY REQUEST</h3>
+          <ul className="lab-grid" aria-label="Each request and its outcome">
+            {result.attempts.map((a) => (
+              <li
+                key={a.actor}
+                className={a.won ? "won" : "lost"}
+                title={`${a.actor}: ${a.outcome.replaceAll("_", " ").toLowerCase()}${a.detail ? ` (${a.detail})` : ""} · ${a.ms} ms`}
+              >
+                <span className="sr-only">
+                  {a.actor}: {a.won ? "won" : "refused"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="fine-print">
+            Filled squares won the race. Hover one to see the request.
+          </p>
+        </div>
+      </div>
     </>
   );
 }

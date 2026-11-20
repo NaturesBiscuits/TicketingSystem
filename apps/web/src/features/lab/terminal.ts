@@ -86,10 +86,10 @@ const resultText = (a: LabAttempt) =>
 export function idleLines(): TermLine[] {
   return [
     { kind: "note", text: "-- Read-only. Nothing can be typed here." },
-    { kind: "note", text: "-- Send the bots and every request shows up" },
-    { kind: "note", text: "-- as Postgres answered it: the backend that" },
-    { kind: "note", text: "-- served it (pid), its transaction (xid) and" },
-    { kind: "note", text: "-- the database's own clock." },
+    {
+      kind: "note",
+      text: "-- Send the bots and every request shows up as Postgres answered it: the backend that served it (pid), its transaction (xid) and the database's own clock.",
+    },
   ];
 }
 
