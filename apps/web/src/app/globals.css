@@ -955,6 +955,47 @@ textarea {
   height: 14px;
   width: 55%;
 }
+/* Event page skeleton (features/events/components/event-details-skeleton). */
+.skeleton-back-link {
+  width: 96px;
+  height: 16px;
+}
+.skeleton-badge {
+  width: 72px;
+  height: 24px;
+  border-radius: 999px;
+}
+.skeleton-title {
+  height: clamp(2.6rem, 6vw, 5.5rem);
+  width: 90%;
+  margin-top: var(--space-4);
+}
+.skeleton-title.short {
+  width: 60%;
+  margin-top: var(--space-3);
+}
+.skeleton-fact {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.skeleton-fact > div:last-child {
+  flex: 1;
+}
+.skeleton-fact-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.skeleton-fact-line {
+  height: 16px;
+  width: 70%;
+}
+.skeleton-fact-line.short {
+  height: 12px;
+  width: 45%;
+  margin-top: 0.4rem;
+}
 @keyframes skeleton-pulse {
   50% {
     opacity: 0.45;

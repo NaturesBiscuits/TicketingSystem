@@ -10,10 +10,11 @@ import {
 import { useEvent } from "@/hooks/queries";
 import { money, dateTime } from "@/lib/utils";
 import { routes } from "@/constants/routes";
-import { ErrorState, PageSkeleton } from "@/components/shared/states";
+import { ErrorState } from "@/components/shared/states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EventPoster } from "./event-poster";
+import { EventDetailsSkeleton } from "./event-details-skeleton";
 import { SeatSelection } from "@/features/seating/components/seat-selection";
 import { MockControls } from "@/features/reservations/components/mock-controls";
 import { WishlistButton } from "@/features/wishlist/components/wishlist-button";
@@ -25,12 +26,7 @@ export function EventDetails({
   cancelled?: boolean;
 }) {
   const event = useEvent(eventId);
-  if (event.isPending)
-    return (
-      <div className="container page">
-        <PageSkeleton cards={1} />
-      </div>
-    );
+  if (event.isPending) return <EventDetailsSkeleton />;
   if (event.isError)
     return (
       <div className="container page">
