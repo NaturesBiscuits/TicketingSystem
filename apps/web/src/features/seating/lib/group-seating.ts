@@ -7,7 +7,7 @@
 // split a group or hold half of one.
 import type { EventSeat, Venue } from "@/types/domain";
 import { money } from "@/lib/utils";
-import { MAX_SEATS } from "@/stores/booking.store";
+import { MAX_SEATS } from "@/constants/booking";
 
 /**
  * How together a set of seats is, best first:
@@ -454,6 +454,8 @@ export function describePlan(plan: Pick<SeatPlan, "kind" | "rows" | "seats">) {
 
 export type RegroupChoiceId = "keep" | "together" | "closest" | "fewer";
 export interface RegroupChoice {
+  /** Unique within one regroup (single seats get several "closest" choices). */
+  key: string;
   id: RegroupChoiceId;
   title: string;
   /** Which seats, e.g. "Floor · Row A · Seats 3–4". */
@@ -476,6 +478,20 @@ export interface Regroup {
 const kindRank: Record<PlanKind, number> = { ROW: 0, STACKED: 1, NEARBY: 2 };
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
+/** Where a seat is, said from where the fan wanted to sit. */
+function relation(layout: SeatLayout, seat: EventSeat, from: EventSeat) {
+  const a = layout.cells.get(seat.seatId);
+  const b = layout.cells.get(from.seatId);
+  if (!a || !b) return "Nearby";
+  if (a.row.sectionId !== b.row.sectionId) return `In ${a.row.sectionName}`;
+  const rows = a.row.index - b.row.index;
+  if (rows === 0) {
+    const along = Math.abs(a.col - b.col);
+    return `Same row, ${count(along, "seat")} along`;
+  }
+  return `${count(Math.abs(rows), "row")} ${rows < 0 ? "closer to the stage" : "further back"}`;
+}
+
 /**
  * Some of a fan's seats were taken by someone else. Builds the choices shown
  * before anything is held:
@@ -483,8 +499,9 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  *   closest together (ideally right next to them);
  * - together: the whole party side by side somewhere else, near where they
  *   wanted to sit (or one row behind the other if no row has room);
- * - closest: the tightest group near their spot, if it differs;
- * - fewer: carry on with only the seats they still have.
+ * - closest: the tightest group near their spot, if it differs. A fan who
+ *   wanted one seat gets the three closest free seats instead;
+ * - fewer: just buy the seats that are still available.
  */
 export function planRegroup(
   layout: SeatLayout,
@@ -521,7 +538,7 @@ export function planRegroup(
     if (short) return `${money(total)} in total.`;
     const delta = total - originalPrice;
     return delta === 0
-      ? "Same price as your original seats."
+      ? `Same price as your original ${wanted === 1 ? "seat" : "seats"}.`
       : `${money(Math.abs(delta))} ${delta > 0 ? "more" : "less"} in total.`;
   };
   const choices: RegroupChoice[] = [];
@@ -536,6 +553,7 @@ export function planRegroup(
     if (!plan || seen.has(planKey(plan.seats))) return;
     seen.add(planKey(plan.seats));
     choices.push({
+      key: choices.some((c) => c.id === id) ? `${id}-${choices.length}` : id,
       id,
       title,
       seatsText: seatRanges(plan.seats, { sections: true }),
@@ -573,22 +591,36 @@ export function planRegroup(
         "together",
         together,
         together.kind === "ROW"
-          ? `Move all ${size} side by side`
-          : `Move all ${size}, one row behind the other`,
+          ? "Move everyone side by side"
+          : "Move everyone, one row behind the other",
         `The nearest ${together.kind === "ROW" ? "row" : "rows"} with room for your whole group. ${priceNote(together)}`,
       );
   }
-  // 3. The tightest group near their spot, whatever its shape.
-  const closest = findGroupPlans(layout, base)[0];
-  if (closest)
-    add(
-      "closest",
-      closest,
-      size === 1
-        ? "Take the closest free seat"
-        : "Stay as close to your spot as possible",
-      `${describePlan(closest)}. ${priceNote(closest)}`,
-    );
+  // 3. The tightest group near their spot, whatever its shape. One seat:
+  //    the three closest free seats, each said from the seat they lost.
+  if (size === 1 && lost.length === 1 && !kept.length) {
+    const singles = findGroupPlans(layout, {
+      ...base,
+      limit: 3,
+      distinct: true,
+    });
+    for (const plan of singles)
+      add(
+        "closest",
+        plan,
+        relation(layout, plan.seats[0], lost[0]),
+        priceNote(plan),
+      );
+  } else {
+    const closest = findGroupPlans(layout, base)[0];
+    if (closest)
+      add(
+        "closest",
+        closest,
+        size === 1 ? "The closest free seat" : "Stay close to your spot",
+        `${describePlan(closest)}. ${priceNote(closest)}`,
+      );
+  }
 
   // The most together option is recommended; ties go to the earlier choice,
   // which keeps more of what the fan picked.
@@ -608,8 +640,9 @@ export function planRegroup(
   if (fewer) {
     const missing = wanted - kept.length;
     choices.push({
+      key: "fewer",
       id: "fewer",
-      title: `Continue with ${count(kept.length, "seat")}`,
+      title: `Buy only the ${kept.length === 1 ? "seat" : `${kept.length} seats`} still available`,
       seatsText: seatRanges(fewer.seats, { sections: true }),
       note: `${missing === 1 ? "1 person" : `${missing} people`} in your group would need to book separately.`,
       plan: fewer,

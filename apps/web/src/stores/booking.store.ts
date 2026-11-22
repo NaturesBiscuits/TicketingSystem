@@ -1,7 +1,8 @@
 "use client";
 import { create } from "zustand";
+import { MAX_SEATS } from "@/constants/booking";
 
-export const MAX_SEATS = 8;
+export { MAX_SEATS };
 interface BookingState {
   eventId: string | null;
   selectedSeatIds: string[];

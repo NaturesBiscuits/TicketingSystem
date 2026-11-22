@@ -2909,10 +2909,10 @@ button.seat-selected:hover {
   margin: 0;
 }
 .group-dialog {
-  max-width: 600px;
+  max-width: 900px;
 }
 .group-dialog h2 {
-  font-size: clamp(2rem, 5.5vw, 2.6rem);
+  font-size: clamp(2rem, 5vw, 2.6rem);
   line-height: 0.95;
 }
 .group-dialog > p:not(.eyebrow):not(.fine-print) {
@@ -2930,124 +2930,199 @@ button.seat-selected:hover {
 .dialog-content > .group-dialog-short {
   color: var(--foreground);
 }
-.group-choices {
+.group-dialog-actions {
+  justify-content: flex-start;
+  margin-top: var(--space-6);
+}
+.group-dialog .fine-print {
+  margin: var(--space-4) 0 0;
+}
+/* Options next to the whole venue (booking pop-up and the lab). */
+.regroup {
   display: grid;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-6);
+  margin-top: var(--space-6);
+}
+.regroup-choices {
+  display: grid;
+  gap: var(--space-2);
   min-width: 0;
-  margin: var(--space-6) 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
-.group-choice {
+.regroup-choice {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-3) var(--space-4);
-  padding: var(--space-4);
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   cursor: pointer;
 }
-.group-choice:hover {
+.regroup-choice:hover {
   border-color: var(--foreground);
 }
-.group-choice.active {
+.regroup-choice.active {
   border-color: var(--primary);
   box-shadow: inset 3px 0 0 var(--primary);
 }
-.group-choice:has(input:focus-visible) {
+.regroup-choice:has(input:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
-.group-choice input {
+.regroup-choice input {
   width: 18px;
   height: 18px;
-  margin: 0;
+  margin: 3px 0 0;
   accent-color: var(--action);
 }
-.group-choice-body {
+.regroup-choice-body {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
-.group-choice-title {
+.regroup-choice-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   font-weight: 700;
 }
-.badge.group-choice-badge {
+.badge.regroup-badge {
   padding: 0.1rem 0.45rem;
   background: var(--accent);
 }
-.group-choice-seats {
+.regroup-choice-seats {
   font-size: var(--text-sm);
 }
-.group-choice-note {
+.regroup-choice-note {
   color: var(--muted-foreground);
   font-size: var(--text-xs);
 }
-.group-dialog-actions {
-  justify-content: flex-start;
-  margin-top: var(--space-6);
-}
-.group-dialog .fine-print {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 0;
-}
-.group-dialog .fine-print svg {
-  flex-shrink: 0;
-  margin-top: 3px;
-}
-/* A slice of the seat map: half-seat columns so rows line up as drawn. */
-.plan-preview {
+.regroup-map {
+  position: sticky;
+  top: 0;
   display: grid;
-  gap: 3px;
-  justify-items: start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
 }
-.plan-preview-row {
+.regroup-map figcaption {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+/* The whole venue, small. Half-seat columns line up rows of any width. */
+.mini-map {
+  --mm-cell: 14px;
+  --mm-gap: 3px;
+  display: grid;
+  justify-items: center;
+  gap: var(--mm-gap);
+  min-width: 0;
+  overflow-x: auto;
+}
+.mini-map-lg {
+  --mm-cell: 27px;
+  --mm-gap: 4px;
+}
+.mini-map-stage {
+  width: 70%;
+  margin-bottom: var(--space-2);
+  padding: 2px;
+  border-radius: 2px 2px 35% 35%;
+  background: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+.mini-map-section {
+  display: grid;
+  justify-items: center;
+  gap: var(--mm-gap);
+}
+.mini-map-section + .mini-map-section {
+  margin-top: var(--space-2);
+}
+.mini-map-section-name {
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+}
+.mini-map-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.plan-preview-label {
-  width: 1.4em;
+.mini-map-row-label {
+  width: 1.2em;
   color: var(--muted-foreground);
   font-size: 0.75rem;
   font-weight: 600;
   text-align: center;
 }
-.plan-preview-seats {
+.mini-map-seats {
   display: grid;
-  grid-template-columns: repeat(var(--columns, 12), 6px);
+  grid-template-columns: repeat(
+    var(--columns, 12),
+    calc((var(--mm-cell) + var(--mm-gap)) / 2)
+  );
 }
-.plan-preview-seats i {
-  height: 10px;
-  margin: 0 1.5px;
-  border-radius: 2px 2px 1px 1px;
+.mini-map-seats i,
+.mini-map-legend i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px 3px 1px 1px;
+  font-style: normal;
 }
-.plan-preview-gap {
-  padding-left: 1.4em;
-  color: var(--muted-foreground);
+.mini-map-seats i {
+  justify-self: center;
+  width: var(--mm-cell);
+  height: var(--mm-cell);
   font-size: 0.75rem;
-  line-height: 0.6;
+  font-weight: 700;
 }
-.pv-chosen {
-  background: var(--primary);
-}
-.pv-free {
+.mm-free {
   border: 1px solid var(--seat-available-border);
   background: var(--seat-available);
 }
-.pv-taken {
+.mm-taken {
   background: var(--seat-sold);
 }
-.pv-lost {
-  border: 1.5px dashed var(--action);
+.mm-chosen {
+  background: var(--primary);
+}
+.mm-lost {
+  border: 2px dashed var(--action);
+  background: var(--seat-sold);
+}
+.mini-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+}
+.mini-map-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-map-legend i {
+  width: 12px;
+  height: 12px;
 }
 @media (max-width: 760px) {
   .group-finder {
@@ -3059,11 +3134,24 @@ button.seat-selected:hover {
   .group-finder select {
     max-width: none;
   }
-  .group-choice {
-    grid-template-columns: auto minmax(0, 1fr);
+  .regroup {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
   }
-  .group-choice .plan-preview {
-    grid-column: 2;
+  /* On phones the map comes first, small enough that the options still
+     show: tapping an option updates the map above it. */
+  .regroup-map {
+    position: static;
+    order: -1;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+  .regroup-map .mini-map {
+    --mm-cell: 11px;
+    --mm-gap: 2px;
+  }
+  .regroup-map .mini-map-section + .mini-map-section {
+    margin-top: var(--space-1);
   }
   .group-dialog-actions .button {
     width: 100%;
@@ -3215,16 +3303,16 @@ button.seat-selected:hover {
   background: var(--accent);
 }
 .lab-page.page {
-  padding-top: var(--space-8);
+  padding-top: var(--space-6);
 }
 .lab-page .page-heading {
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-6);
 }
 .lab-page .page-heading .eyebrow {
   margin-bottom: var(--space-2);
 }
 .lab-page .page-heading h1 {
-  font-size: clamp(2.6rem, 4.6vw, 4rem);
+  font-size: clamp(2.4rem, 3.8vw, 3.4rem);
 }
 .lab-heading-note {
   max-width: 440px;
@@ -3986,5 +4074,347 @@ button.seat-selected:hover {
   }
   :is(.event-grid, .ticket-card) .poster-bottom > span:last-child {
     display: none;
+  }
+}
+
+/* The lab in the header: boxed, green, apart from the shopping links ----- */
+.lab-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border: 1.5px solid var(--success);
+  border-radius: var(--radius-sm);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lab-nav-link svg {
+  color: var(--success);
+}
+.lab-nav-link:hover,
+.lab-nav-link.active {
+  border-color: var(--success-strong);
+  box-shadow: inset 0 -3px 0 var(--success-strong);
+}
+.lab-nav-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* The lab's two pages ------------------------------------------------------ */
+.lab-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 680px;
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.lab-tab {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-top: 3px solid transparent;
+  color: var(--muted-foreground);
+}
+.lab-tab > span {
+  display: grid;
+}
+.lab-tab strong {
+  color: var(--foreground);
+  font-size: var(--text-sm);
+}
+.lab-tab small {
+  font-size: 0.75rem;
+}
+.lab-tab:hover {
+  background: var(--secondary);
+}
+.lab-tab.active {
+  border-top-color: var(--primary);
+  background: var(--secondary);
+}
+.lab-tab.active svg {
+  color: var(--primary);
+}
+.lab-tab:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+/* Group seating lab: the race on the left, the suggestions on the right --- */
+.group-lab {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: start;
+  gap: var(--space-8);
+}
+.group-lab-race,
+.group-lab-suggest {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.group-lab-suggest {
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-top: 3px solid var(--primary);
+  background: var(--secondary);
+}
+.group-lab .lab-subhead {
+  margin: 0;
+}
+.group-lab .lab-quota {
+  margin: 0;
+}
+.group-lab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.group-lab-bar .lab-subhead {
+  flex-basis: 100%;
+}
+.group-lab-bar .lab-slider {
+  flex: 1 1 160px;
+}
+.group-lab .lab-verdict {
+  padding: var(--space-2) var(--space-3);
+}
+.group-lab .lab-verdict strong {
+  font-size: 1.1rem;
+}
+.group-lab .lab-verdict span {
+  line-height: 1.4;
+}
+.group-race-idle {
+  display: grid;
+  gap: var(--space-4);
+}
+.group-rounds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 2px solid var(--foreground);
+  border-bottom: 1px solid var(--border);
+}
+.group-round {
+  display: grid;
+  gap: 0;
+  padding: 0.35rem var(--space-3);
+  border: 0;
+  border-right: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+}
+.group-round:last-child {
+  border-right: 0;
+}
+.group-round strong {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  line-height: 1.1;
+}
+.group-round:hover,
+.group-round.active {
+  background: var(--secondary);
+}
+.group-round.active {
+  box-shadow: inset 0 3px 0 var(--primary);
+}
+.group-round:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+.group-round-line {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* Seats held by a fan take that fan's colour; the number says who. */
+.mm-fan,
+.group-fan-number {
+  background: hsl(var(--fan-h, 200) 70% 84%);
+  color: #23201d;
+}
+:root[data-theme="dark"] .mm-fan,
+:root[data-theme="dark"] .group-fan-number {
+  background: hsl(var(--fan-h, 200) 38% 32%);
+  color: #f4e9e4;
+}
+.mm-new {
+  box-shadow: inset 0 0 0 2px var(--foreground);
+}
+.mm-asked {
+  outline: 2px dashed var(--action);
+  outline-offset: 2px;
+}
+.mini-map-legend .mm-asked {
+  outline-offset: 0;
+}
+.group-fans-label {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.group-fans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.group-fan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+}
+.group-fan:hover {
+  border-color: var(--foreground);
+}
+.group-fan.active {
+  border-color: var(--foreground);
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+.group-fan:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+.group-fan-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.group-fan-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group-suggest {
+  display: grid;
+  gap: var(--space-3);
+}
+.group-suggest .regroup {
+  margin-top: 0;
+}
+.group-suggest-fan {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.group-story {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.group-story svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.group-story .lucide-circle-x {
+  color: var(--destructive);
+}
+.group-story .lucide-circle-check {
+  color: var(--success-strong);
+}
+.group-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid var(--action);
+  background: var(--surface);
+  font-size: var(--text-sm);
+}
+.group-outcome.won {
+  border-left-color: var(--success-strong);
+}
+.group-outcome.won > svg {
+  color: var(--success-strong);
+}
+.group-outcome > svg {
+  flex-shrink: 0;
+}
+.group-outcome > span {
+  flex: 1 1 240px;
+}
+.group-outcome .button {
+  margin-left: auto;
+}
+.badge.regroup-picked {
+  padding: 0.1rem 0.45rem;
+  background: var(--foreground);
+  color: var(--background);
+}
+.group-suggest-idle {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: var(--text-sm);
+}
+.group-suggest-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: -1.2rem;
+  color: var(--muted-foreground);
+  list-style: none;
+}
+@media (max-width: 1100px) {
+  .group-lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  /* Phones: the lab box moves into the menu. */
+  .header-lab {
+    display: none;
+  }
+  .mobile-navigation .lab-nav-link {
+    margin-top: var(--space-4);
+  }
+  .lab-tabs {
+    max-width: none;
+    margin-top: 0;
+  }
+  .lab-tab small {
+    display: none;
+  }
+  .mini-map-lg {
+    --mm-cell: 26px;
+    --mm-gap: 4px;
+  }
+  .group-lab-suggest {
+    padding: var(--space-4);
+  }
+  .group-fans .group-fans-label {
+    grid-column: 1 / -1;
   }
 }

@@ -139,6 +139,7 @@ Five more migrations turn the schema into a working box office. Every multi-row 
 | `20261118110100_concurrency_lab.sql`            | The Concurrency Lab: sandbox flags, a one-run-at-a-time lease, bot impersonation limited to the sandbox, `lab_verify` self-audit, public `lab_overview`                                              |
 | `20261121090000_demo_accounts.sql`              | Shared demo accounts: `demo_accounts`, a lock on their login details, and `reset_demo_accounts` run nightly by `pg_cron`                                                                             |
 | `20261122090000_lab_trace_limits.sql`           | Lab: traced calls and `lab_snapshot` for the read-only database terminal, and run budgets per visitor and site-wide (`lab_begin_visitor`, `lab_visits`)                                              |
+| `20261123090000_lab_groups.sql`                 | Lab: the group seating race (`groups`): accepted by `lab_begin`, audited by `lab_finish` (at least one group seated, no seat in two holds, no half-held group)                                       |
 
 ### How a seat is sold exactly once
 
@@ -169,6 +170,7 @@ A pass is `TKT1.<ticket id>.<check_in_secret>`. The secret is 128 random bits, n
 - Bots can act only on the sandbox event (`events.is_sandbox`, hidden from the catalogue); `lab_reset` refuses any other event.
 - One run at a time: `lab_begin` takes a lease row `FOR UPDATE`, rejects overlapping runs with `LAB_BUSY` and enforces a 3-second cool-down. A crashed run's lease expires after 30 seconds.
 - Run budgets, so the free-tier database can't be kept busy all day: the route starts runs through `lab_begin_visitor`, which allows 3 runs per visitor per 10 minutes and 60 runs per hour site-wide, and answers `LAB_LIMIT` with the seconds to wait. A visitor is an HMAC of their IP address made by the server route; the address is never stored, and visits older than a day are deleted. Refused runs don't count.
+- The group seating race (`/lab/groups`, scenario `groups`) runs up to three rounds through `lab_reserve_traced`: a random crowd of parties of 1 to 4 asks for overlapping seats at once, then every refused bot gets the seat planner's options (the booking pop-up's code, run by the server route on the seat map from `lab_snapshot`) and races again with the best match. Each group is held whole or not at all, and `lab_finish` audits the result. It shares the run budget with the other races.
 - The database terminal on `/lab` is read-only. The racing requests go through `lab_reserve_traced`, `lab_webhook_traced` and `lab_scan_traced`, which run the same call in a savepoint and return what Postgres saw: backend pid, transaction id, the database clock, and the error it raised. `lab_snapshot` returns the sandbox rows before `lab_finish` audits them.
 - Every acting `lab_*` function is `service_role` only; browsers can read `lab_overview` and nothing else.
 - The sandbox (organizer, 50-seat venue, event, bots) is data in `lab-catalog.sql`: seeded locally, loaded on hosted with `db query --remote --file supabase/lab-catalog.sql`. It has no emails, passwords or real fans, and running it twice changes nothing.
@@ -193,6 +195,7 @@ A second region that also sells seats would, during a network partition, let bot
 - `tests/check_in_test.sql`: pass ownership, staff-only scanning, admit once then `ALREADY_USED`, forged and wrong-event passes, the scan log and summary.
 - `tests/demo_account_test.sql`: the demo account's password, email and phone can't change while other users' can, only the owner can reset it, the reset removes only that account's activity (another fan's ticket survives), a second reset changes nothing, and the nightly schedule.
 - `tests/lab_test.sql`: browsers can't drive the lab, the lease and cool-down, bots limited to the sandbox, reset between runs, and the self-audit for each scenario.
+- `tests/lab_groups_test.sql`: only the server can start a group race, a party overlapping a held group gets nothing (no half group), the refused bots can then hold their suggested seats, the snapshot shows who holds what, the audit passes, an empty race does not, and group races use the visitor budget.
 - `tests/lab_trace_test.sql`: the traced calls report pid, xid and timings and return refusals as data while still rolling them back, webhooks can't reach non-sandbox payments, the snapshot, and the run budgets (3 per visitor, 60 site-wide, refused runs not counted, old visits pruned, raw IPs rejected).
 - `scripts/concurrency-test.mjs` (local only) runs real concurrency over HTTP:
   - 50 fans on 1 seat: exactly 1 winner;

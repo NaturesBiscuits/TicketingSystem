@@ -74,7 +74,7 @@ describe("group seating pop-up", () => {
       />,
     );
     fireEvent.click(
-      screen.getByRole("radio", { name: /Continue with 1 seat/ }),
+      screen.getByRole("radio", { name: /Buy only the seat still available/ }),
     );
     expect(
       screen.getByText("1 person in your group would need to book separately."),

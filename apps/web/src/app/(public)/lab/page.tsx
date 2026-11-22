@@ -1,4 +1,5 @@
 import { LabPage } from "@/features/lab/components/lab-page";
+import { LabTabs } from "@/features/lab/components/lab-tabs";
 import { PageHeading } from "@/components/shared/page-heading";
 export const metadata = { title: "Concurrency lab" };
 export default function Page() {
@@ -13,6 +14,7 @@ export default function Page() {
           instant, and watch the database refuse every duplicate.
         </p>
       </PageHeading>
+      <LabTabs />
       <LabPage />
     </div>
   );

@@ -104,7 +104,8 @@ export interface LabOverview {
   totals?: { runs: number; attempts: number; violations: number };
   recent?: {
     id: string;
-    scenario: LabScenario;
+    /** The four races, or the group seating race (its own tab). */
+    scenario: LabScenario | "groups";
     bots: number;
     startedAt: string;
     passed: boolean | null;

@@ -5,7 +5,7 @@ import { ArrowUpRight, Menu, Ticket, UserRound, X } from "lucide-react";
 import { routes } from "@/constants/routes";
 import { useUser } from "@/hooks/queries";
 import { Button } from "@/components/ui/button";
-import { Navigation } from "./navigation";
+import { LabNavLink, Navigation } from "./navigation";
 import { ThemeToggle } from "./theme-toggle";
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -55,6 +55,9 @@ export function Header() {
                 </span>
               </Link>
             </Button>
+            <span className="header-lab">
+              <LabNavLink />
+            </span>
             <Button
               variant="ghost"
               size="icon"
@@ -71,6 +74,7 @@ export function Header() {
         {open && (
           <div id="mobile-navigation" className="mobile-navigation">
             <Navigation onNavigate={() => setOpen(false)} />
+            <LabNavLink onNavigate={() => setOpen(false)} />
             {user?.role !== "CUSTOMER" && user && (
               <Link href={routes.dashboard} onClick={() => setOpen(false)}>
                 Organizer dashboard

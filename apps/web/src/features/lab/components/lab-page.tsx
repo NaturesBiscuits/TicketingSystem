@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,6 +26,7 @@ import { SeatMap } from "@/features/seating/components/seat-map";
 import { cn } from "@/lib/utils";
 import { LabLimitError, getLabOverview, runLab } from "../api";
 import { DbTerminal } from "./db-terminal";
+import { clock, useCountdown } from "../use-countdown";
 import {
   DEFAULT_BOTS,
   MAX_BOTS,
@@ -275,31 +276,6 @@ function Lab() {
   );
 }
 
-const clock = (seconds: number) =>
-  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-
-/** Seconds left until a run is allowed again, or null when it is. */
-function useCountdown(): [number | null, (seconds: number) => void] {
-  const [wait, setWait] = useState<{ until: number; now: number } | null>(null);
-  const waiting = wait !== null;
-  useEffect(() => {
-    if (!waiting) return;
-    const timer = window.setInterval(() => {
-      const now = Date.now();
-      setWait((w) => (w && now < w.until ? { ...w, now } : null));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [waiting]);
-  const start = (seconds: number) => {
-    const now = Date.now();
-    setWait({ until: now + seconds * 1000, now });
-  };
-  return [
-    wait ? Math.max(1, Math.ceil((wait.until - wait.now) / 1000)) : null,
-    start,
-  ];
-}
-
 /** The sandbox seat map, live: seats flip as the bots claim them. */
 function LiveSandbox({ slug }: { slug: string }) {
   const event = useEvent(slug);
@@ -477,8 +453,10 @@ function Scoreboard({ overview }: { overview: LabOverview }) {
                   </time>
                 </td>
                 <td>
-                  {scenarios.find((s) => s.id === r.scenario)?.title ??
-                    r.scenario}
+                  {r.scenario === "groups"
+                    ? "Group seating"
+                    : (scenarios.find((s) => s.id === r.scenario)?.title ??
+                      r.scenario)}
                 </td>
                 <td>{r.attempts ?? r.bots}</td>
                 <td>{r.p95Ms === null ? "—" : `${r.p95Ms} ms`}</td>

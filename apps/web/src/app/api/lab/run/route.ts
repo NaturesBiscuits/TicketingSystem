@@ -17,8 +17,7 @@
 //   visitor is an HMAC of their IP address; the address is never stored.
 // * The secret key never leaves this server; the browser only sends a
 //   scenario name and a bot count, both validated.
-import { createHmac } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   clampBots,
@@ -26,102 +25,19 @@ import {
   seatNames,
   seatRequests,
   summarize,
-  type LabAttempt,
-  type LabQuota,
-  type LabSeat,
   type LabSnapshot,
   type LabVerification,
 } from "@/features/lab/lab";
+import {
+  adminOr503,
+  beginRun,
+  json,
+  timed,
+  withTraces,
+  type Pending,
+} from "../shared";
 
 export const maxDuration = 30;
-const json = (
-  status: number,
-  body: Record<string, unknown>,
-  headers: Record<string, string> = {},
-) =>
-  NextResponse.json(body, {
-    status,
-    headers: { "cache-control": "no-store", ...headers },
-  });
-
-/**
- * Who is asking, without keeping their address: an HMAC of the client IP,
- * keyed with the server's secret. On Vercel the platform sets
- * x-forwarded-for itself, so a client can't pick its own.
- */
-function visitorId(request: NextRequest, secret: string) {
-  const ip =
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "unknown";
-  return createHmac("sha256", secret).update(`lab-visitor:${ip}`).digest("hex");
-}
-
-interface RpcResult {
-  data: unknown;
-  error: { message: string; hint?: string | null } | null;
-}
-/** What a lab_*_traced function returns: the outcome plus Postgres's view. */
-interface Traced {
-  ok: boolean;
-  pid: number;
-  xid: string | null;
-  startedMs: number;
-  finishedMs: number;
-  code: string | null;
-  message: string | null;
-  reservationId?: string | null;
-  result?: Record<string, unknown> | null;
-}
-type Judged = Omit<LabAttempt, "actor" | "ms" | "trace">;
-type Pending = Omit<LabAttempt, "trace"> & { raw?: Traced };
-
-async function timed(
-  actor: string,
-  call: () => PromiseLike<RpcResult>,
-  judge: (t: Traced) => Judged,
-): Promise<Pending> {
-  const started = performance.now();
-  const r = await call();
-  const ms = performance.now() - started;
-  // r.error means the call never ran (network, permissions). A refusal by the
-  // booking rules comes back as data with ok = false.
-  if (r.error || !r.data)
-    return {
-      actor,
-      won: false,
-      outcome: r.error?.hint || "ERROR",
-      message: r.error?.message,
-      ms,
-    };
-  const t = r.data as Traced;
-  const judged: Judged = t.ok
-    ? judge(t)
-    : {
-        won: false,
-        outcome: t.code || "ERROR",
-        message: t.message ?? undefined,
-      };
-  return { actor, ...judged, raw: t, ms };
-}
-
-const round2 = (n: number) => Math.round(n * 100) / 100;
-/** Database clock times, relative to the first request that reached it. */
-function withTraces(pending: Pending[]): LabAttempt[] {
-  const starts = pending.flatMap((p) => (p.raw ? [p.raw.startedMs] : []));
-  const t0 = starts.length ? Math.min(...starts) : 0;
-  return pending.map(({ raw, ...a }) => ({
-    ...a,
-    trace: raw
-      ? {
-          pid: raw.pid,
-          xid: raw.xid,
-          at: round2(raw.finishedMs - t0),
-          dbMs: round2(raw.finishedMs - raw.startedMs),
-        }
-      : undefined,
-  }));
-}
 
 export async function POST(request: NextRequest) {
   const input = (await request.json().catch(() => null)) as {
@@ -136,38 +52,12 @@ export async function POST(request: NextRequest) {
   const scenario = input.scenario;
   const bots = clampBots(input.bots);
 
-  let admin;
-  try {
-    admin = getSupabaseAdminClient();
-  } catch (error) {
-    return json(503, {
-      code: "INVALID_REQUEST",
-      message:
-        error instanceof Error ? error.message : "The lab is not configured.",
-    });
-  }
-
-  const begin = await admin.rpc("lab_begin_visitor", {
-    p_visitor: visitorId(request, process.env.SUPABASE_SECRET_KEY!),
-    p_scenario: scenario,
-    p_bots: bots,
-  });
-  if (begin.error) {
-    const { hint, message, details } = begin.error;
-    // LAB_LIMIT carries the seconds until the visitor's next run.
-    const retryAfter =
-      hint === "LAB_LIMIT" ? Math.max(1, Number(details) || 60) : undefined;
-    return json(
-      hint === "LAB_BUSY" || hint === "LAB_LIMIT" ? 429 : 400,
-      { code: hint || "INVALID_REQUEST", message, retryAfter },
-      retryAfter ? { "retry-after": String(retryAfter) } : {},
-    );
-  }
-  const { runId, seats, quota } = begin.data as {
-    runId: string;
-    seats: LabSeat[];
-    quota: LabQuota;
-  };
+  const configured = adminOr503(getSupabaseAdminClient);
+  if ("response" in configured) return configured.response;
+  const { admin } = configured;
+  const begun = await beginRun(admin, request, scenario, bots);
+  if ("response" in begun) return begun.response;
+  const { runId, seats, quota } = begun;
 
   const started = performance.now();
   let pending: Pending[] = [];

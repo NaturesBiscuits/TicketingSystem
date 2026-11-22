@@ -4,7 +4,7 @@ import { Minus, Plus, Shuffle, Sparkles } from "lucide-react";
 import type { EventSeat, Venue } from "@/types/domain";
 import { money } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { MAX_SEATS } from "@/stores/booking.store";
+import { MAX_SEATS } from "@/constants/booking";
 import {
   buildLayout,
   describePlan,

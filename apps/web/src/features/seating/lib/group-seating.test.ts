@@ -183,7 +183,7 @@ describe("regrouping after a seat is taken", () => {
     // Moving elsewhere would give the same pair, so it isn't offered twice.
     expect(rest.map((c) => c.id)).toEqual(["fewer"]);
     expect(rest[0]).toMatchObject({
-      title: "Continue with 1 seat",
+      title: "Buy only the seat still available",
       note: "1 person in your group would need to book separately.",
     });
   });
@@ -198,7 +198,7 @@ describe("regrouping after a seat is taken", () => {
     expect(keep.plan.kind).not.toBe("ROW");
     const together = regroup.choices.find((c) => c.id === "together")!;
     expect(together.plan.kind).toBe("ROW");
-    expect(together.title).toBe("Move all 4 side by side");
+    expect(together.title).toBe("Move everyone side by side");
     expect(together.recommended).toBe(true);
     // Right behind where they wanted to sit, at the same price.
     expect(together.seatsText).toBe("Floor · Row B · Seats 2–5");
@@ -242,6 +242,22 @@ describe("regrouping after a seat is taken", () => {
       "C2",
       "F7",
     ]);
+  });
+  it("offers a single-ticket fan the three closest seats, said from the seat they lost", () => {
+    const { layout } = map(["A5"]);
+    const regroup = planRegroup(layout, { lostIds: ids("A5"), keptIds: [] });
+    expect(regroup.choices.map((c) => c.title)).toEqual([
+      "Same row, 1 seat along",
+      "Same row, 1 seat along",
+      "1 row further back",
+    ]);
+    expect(regroup.choices.map((c) => c.seatsText)).toEqual([
+      "Floor · Row A · Seat 4",
+      "Floor · Row A · Seat 6",
+      "Floor · Row B · Seat 5",
+    ]);
+    expect(new Set(regroup.choices.map((c) => c.key)).size).toBe(3);
+    expect(regroup.choices[0].recommended).toBe(true);
   });
   it("only offers to continue when nothing else is free", () => {
     const { layout } = map([], ["B7"]);
