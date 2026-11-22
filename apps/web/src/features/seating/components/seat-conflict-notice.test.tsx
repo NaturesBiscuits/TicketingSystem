@@ -23,29 +23,30 @@ const venue: Venue = {
 };
 
 describe("seat conflicts", () => {
-  it("names the seat another fan took and offers the nearest one", () => {
+  it("names the seat another fan took and opens the group options", () => {
     const seats = previewSeats(venue);
     seats[1].status = "HELD";
-    const onAccept = vi.fn();
+    const onReview = vi.fn();
     const onDismiss = vi.fn();
     render(
       <SeatConflictNotice
         seats={seats}
         lostSeatIds={[seats[1].seatId]}
         keptSeatIds={[seats[0].seatId]}
-        onAccept={onAccept}
+        onReview={onReview}
         onDismiss={onDismiss}
       />,
     );
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Row A · Seat 2 was just taken by another fan",
+      "Row A · Seat 2 was just taken by another fan. You still have 1 of your 2 seats. Nothing has been held yet.",
     );
-    expect(
-      screen.getByText(/Closest free seat: Row A · Seat 3/),
-    ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Take it instead/ }));
-    expect(onAccept).toHaveBeenCalledWith([seats[2].seatId]);
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /Keep my group together/ }),
+    );
+    expect(onReview).toHaveBeenCalled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss and keep the seats I have" }),
+    );
     expect(onDismiss).toHaveBeenCalled();
   });
   it("marks seats other fans have selected, for screen readers too", () => {

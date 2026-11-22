@@ -15,6 +15,7 @@ The booking guarantees live in PostgreSQL, not in the browser, and the site lets
 - [Try it](#try-it)
 - [Features](#features)
 - [How a seat is sold exactly once](#how-a-seat-is-sold-exactly-once)
+- [Keeping a group together](#keeping-a-group-together)
 - [The Concurrency Lab](#the-concurrency-lab)
 - [Architecture](#architecture)
 - [Security model](#security-model)
@@ -30,6 +31,7 @@ The site runs against a live Supabase database.
 1. **Run a race.** Open `/lab`, keep 100 bots on _One seat, one crowd_ and press run. One bot gets the seat, 99 are refused, and the terminal on the right shows every request as Postgres answered it.
 2. **Book a seat.** Sign in with the sample account shown on `/login` (one click fills it in), open an event, pick seats and choose **Reserve seats**. Pay with a test card from the checkout page.
 3. **Open your pass.** Go to **My tickets** → **View ticket** to see the QR door pass.
+4. **Bring friends.** On an event, set _Seats together for_ to 4 and press **Find seats**. To see a group get split, select two seats in one window, take one of them in a second window, then press **Reserve seats** in the first.
 
 The sample account is shared by every visitor. Its password and email can't be changed, and its bookings are wiped every night at 03:00 (Asia/Manila).
 
@@ -39,7 +41,8 @@ The sample account is shared by every visitor. Its password and email can't be c
 
 - **Discovery.** Search, filter by category, date and city, sort by date or price, and browse venues.
 - **Live seat map.** Seats turn held or sold the moment someone else takes them, through Supabase Realtime. The map resyncs after every reconnect, so a missed message can't leave it wrong.
-- **See the crowd.** Anonymous Realtime Presence shows how many fans are on the map and which seats others have selected. If a seat in your selection is taken first, it's removed with a note and the nearest free seats are offered in one click.
+- **See the crowd.** Anonymous Realtime Presence shows how many fans are on the map and which seats others have selected.
+- **Groups stay together.** _Seats together for N_ finds the best free seats for a party of up to 8: side by side if any row has room, otherwise one row behind the other, otherwise as close together as possible. If another fan takes part of your group first, you're asked how to continue before anything is held. See [Keeping a group together](#keeping-a-group-together).
 - **Holds, not carts.** **Reserve seats** holds up to 8 seats for 10 minutes, all or nothing. The countdown survives refreshes and a reminder follows you around the site.
 - **Simulated checkout.** Test cards cover approve, decline, insufficient funds, a lost gateway reply and a duplicate webhook. Retrying is always safe: one payment, one order, one ticket per seat.
 - **QR door passes.** Each ticket carries a 128-bit secret that only its owner can fetch. Upcoming and past tickets, order history and a wishlist of saved events.
@@ -87,6 +90,28 @@ The same pattern protects the rest of the system:
 - **The waiting room** admits fans first-come, first-served under a per-event advisory lock, and `reserve_seats` refuses fans who skipped the lobby page.
 
 **Deliberately single-region.** A second region that also sells seats would, during a network partition, let both sides sell the same seat. Real ticketing systems keep one writer per event's inventory and scale out by partitioning that writer, not by replicating writes.
+
+## Keeping a group together
+
+Two friends pick seats 1 and 3; another fan holds seats 1 and 2 a moment earlier. Holds are all or nothing, so the friends' request fails and nothing is held. The site then asks them instead of quietly letting one ticket through:
+
+| Option                        | What it offers                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Keep your seats**           | The seats they still have, plus the free seats that keep the group tightest (here: seat 3 and seat 4, side by side) |
+| **Move everyone together**    | The whole party side by side in the nearest row with room, or one row behind the other if no row has room           |
+| **Stay as close as possible** | The tightest group near their original spot, when it differs from the two above                                     |
+| **Continue with fewer**       | Only the seats they still have, stating how many people would need to book separately                               |
+
+The most together option is pre-selected and marked _Best match_, each one shows a small slice of the seat map and the price difference, and the options update live while the pop-up is open. The pop-up appears whenever the group is incomplete: when the live map shows a seat was taken, when **Reserve seats** is pressed with seats missing, and when a hold fails because someone got there first.
+
+**How the planner ranks seats** (`apps/web/src/features/seating/lib/group-seating.ts`):
+
+1. **Geometry.** The seat map becomes rows from the stage back (a walkway counts between sections) and seats left to right, centred the way the map draws them, so rows of different widths line up.
+2. **Candidates.** Every unbroken run of N free seats in one row; groups split over 2–4 consecutive rows of a section, each part an unbroken run lined up on a shared centre (8 people → 4 + 4, 5 + 3, …); and, for scattered seats, groups grown from each nearby seed by always adding the closest free seat.
+3. **Score.** Side by side beats one-behind-the-other, which beats scattered. Within each kind, the planner prefers seats near where the fan wanted to sit (or front and centre when they haven't picked), the same price and section, well-aligned and balanced rows, and seats no other fan is eyeing right now (from live presence).
+4. **Must-keep seats.** "Keep your seats" plans must contain the seats the fan still holds in their selection.
+
+It runs in the browser on the seat map the page already has (about 10–20 ms on a 660-seat venue) and only suggests: the database still decides every hold, all or nothing. A stale suggestion can only fail, never split a group, and a failed hold brings fresh options.
 
 ## The Concurrency Lab
 
@@ -160,8 +185,8 @@ scripts/                HTTP race tests (local stack only)
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **pgTAP** (`supabase/tests/`)                   | Permissions per role, all-or-nothing holds, expiry and reclaim, idempotent payments and webhooks, refunds after expiry, one ticket per seat, waiting-room enforcement, check-in, the demo-account lock and reset, the lab's lease, audit, traces and run budgets |
 | **HTTP races** (`scripts/concurrency-test.mjs`) | Real concurrent requests: 200 fans on one seat, overlapping groups, simultaneous webhooks, scanners at two gates                                                                                                                                                 |
-| **Vitest + Testing Library**                    | Auth flows, row mappers, error mapping, test cards, checkout retry, seat alternatives, presence, the QR pass, the scanner, the lab's planning and terminal transcript                                                                                            |
-| **Playwright**                                  | Sign-in and sign-up journeys, invalid email links, and the main booking journeys                                                                                                                                                                                 |
+| **Vitest + Testing Library**                    | Auth flows, row mappers, error mapping, test cards, checkout retry, the group-seating planner and pop-up, presence, the QR pass, the scanner, the lab's planning and terminal transcript                                                                         |
+| **Playwright**                                  | Sign-in and sign-up journeys, invalid email links, the main booking journeys, and two fans racing for overlapping seats in two tabs                                                                                                                              |
 
 GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs on every push: format check, type check, unit tests and a production build, then starts a disposable Supabase stack and runs the database lint, every pgTAP suite and the 200-fan race. What has been verified by hand is logged in [`supabase/verification.md`](supabase/verification.md).
 

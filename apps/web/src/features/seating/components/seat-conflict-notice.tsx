@@ -2,68 +2,60 @@
 import { ArrowRight, X, Zap } from "lucide-react";
 import type { EventSeat } from "@/types/domain";
 import { Button } from "@/components/ui/button";
-import { seatLabel, suggestAlternatives } from "../lib/alternatives";
+import { seatRanges } from "../lib/group-seating";
 
 /**
  * Shown when seats this fan had selected were taken by someone else first.
- * Names the lost seats and offers the nearest free ones in one click.
+ * Names the lost seats, says what is left of the group, and opens the group
+ * seating options. Dismissing it means carrying on with fewer seats.
  */
 export function SeatConflictNotice({
   seats,
   lostSeatIds,
   keptSeatIds,
-  onAccept,
+  onReview,
   onDismiss,
 }: {
   seats: EventSeat[];
   lostSeatIds: string[];
   keptSeatIds: string[];
-  onAccept: (seatIds: string[]) => void;
+  onReview: () => void;
   onDismiss: () => void;
 }) {
   const lost = lostSeatIds
     .map((id) => seats.find((s) => s.seatId === id))
     .filter((s): s is EventSeat => !!s);
-  const alternatives = suggestAlternatives(seats, lostSeatIds, keptSeatIds);
   if (!lost.length) return null;
+  const wanted = lost.length + keptSeatIds.length;
   return (
     <div className="seat-conflict" role="status">
       <div className="seat-conflict-heading">
         <Zap size={18} aria-hidden="true" />
         <p>
           <strong>
-            {lost.map(seatLabel).join(", ")}{" "}
-            {lost.length === 1 ? "was" : "were"} just taken
+            {seatRanges(lost)} {lost.length === 1 ? "was" : "were"} just taken
           </strong>{" "}
-          by another fan, so we took {lost.length === 1 ? "it" : "them"} out of
-          your selection.
+          by another fan.{" "}
+          {keptSeatIds.length
+            ? `You still have ${keptSeatIds.length} of your ${wanted} seats.`
+            : wanted > 1
+              ? "None of your seats are left."
+              : ""}{" "}
+          Nothing has been held yet.
         </p>
         <button
           type="button"
           className="seat-conflict-close"
-          aria-label="Dismiss"
+          aria-label="Dismiss and keep the seats I have"
           onClick={onDismiss}
         >
           <X size={16} />
         </button>
       </div>
-      {alternatives.length > 0 ? (
-        <>
-          <p className="fine-print">
-            Closest free {alternatives.length === 1 ? "seat" : "seats"}:{" "}
-            {alternatives.map(seatLabel).join(", ")}
-          </p>
-          <Button
-            size="sm"
-            onClick={() => onAccept(alternatives.map((s) => s.seatId))}
-          >
-            Take {alternatives.length === 1 ? "it" : "them"} instead
-            <ArrowRight size={16} />
-          </Button>
-        </>
-      ) : (
-        <p className="fine-print">No free seats nearby. Try another section.</p>
-      )}
+      <Button size="sm" onClick={onReview}>
+        {wanted > 1 ? "Keep my group together" : "Find me another seat"}
+        <ArrowRight size={16} />
+      </Button>
     </div>
   );
 }

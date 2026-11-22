@@ -58,9 +58,7 @@ test("discover, reserve, reload, confirm, and view a ticket", async ({
   await expect(page.getByText("Floor · Row A · Seat 1")).toBeVisible();
   await page.getByRole("button", { name: "View ticket" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
-  await expect(
-    page.getByText("Demo QR placeholder · Not valid for entry"),
-  ).toBeVisible();
+  await expect(page.getByText(/Demo pass · Not valid for entry/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });

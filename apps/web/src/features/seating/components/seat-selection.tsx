@@ -27,6 +27,8 @@ import { ReservationSummary } from "@/features/reservations/components/reservati
 import { SeatMap } from "./seat-map";
 import { JoinQueueDialog, SignInToReserveDialog } from "./booking-dialogs";
 import { SeatConflictNotice } from "./seat-conflict-notice";
+import { GroupSeatingDialog } from "./group-seating-dialog";
+import { GroupFinder } from "./group-finder";
 import { useSeatPresence } from "../hooks/use-seat-presence";
 export function SeatSelection({ event }: { event: EventListing }) {
   const router = useRouter(),
@@ -49,12 +51,14 @@ export function SeatSelection({ event }: { event: EventListing }) {
       .map((t) => t.seat.seatId) ?? [];
   const [signInOpen, setSignInOpen] = useState(false);
   const [queueOpen, setQueueOpen] = useState(false);
+  // Asked before holding when some of the group's seats were taken.
+  const [regroupOpen, setRegroupOpen] = useState(false);
   const {
     eventId,
     selectedSeatIds,
     lostSeatIds,
     toggleSeat,
-    addSeats,
+    replaceSelection,
     reconcile,
     dismissLost,
     clear,
@@ -74,20 +78,41 @@ export function SeatSelection({ event }: { event: EventListing }) {
       );
   }, [availability.data, event.id, reconcile]);
   const reserve = useMutation({
-    mutationFn: () => reservationsService.createReservation(event.id, selected),
+    mutationFn: (seatIds: string[]) =>
+      reservationsService.createReservation(event.id, seatIds),
     onSuccess: (reservation) => {
       clear();
       client.setQueryData(keys.reservation(reservation.id), reservation);
       void client.invalidateQueries({ queryKey: keys.activeHolds });
       router.push(routes.checkout(reservation.id));
     },
-    onError: (error) => {
+    onError: async (error) => {
       // Signed out (or the session lapsed): say so front and center.
       if (isSignedOut(error)) setSignInOpen(true);
-      void client.invalidateQueries({ queryKey: keys.seats(event.id) });
       void client.invalidateQueries({ queryKey: keys.waitingRoom(event.id) });
+      if (!(error instanceof APIError && error.code === "SEAT_UNAVAILABLE")) {
+        void client.invalidateQueries({ queryKey: keys.seats(event.id) });
+        return;
+      }
+      // Another fan got a seat first, so nothing was held (holds are all or
+      // nothing). Find out which seats went, then ask how to keep the group
+      // together instead of quietly booking fewer.
+      const fresh = await availability.refetch();
+      if (!fresh.data) return;
+      reconcile(
+        event.id,
+        fresh.data.filter((s) => s.status === "AVAILABLE").map((s) => s.seatId),
+      );
+      if (useBookingStore.getState().lostSeatIds.length) setRegroupOpen(true);
     },
   });
+  const canHold = !isPastEvent(event.startsAt) && event.status === "PUBLISHED";
+  const hold = (seatIds: string[]) => {
+    if (signedOut) return setSignInOpen(true);
+    if (!admitted) return setQueueOpen(true);
+    if (!canHold || !seatIds.length) return;
+    void exclusive(() => reserve.mutateAsync(seatIds).catch(() => undefined));
+  };
   const items =
     availability.data
       ?.filter((s) => selected.includes(s.seatId))
@@ -98,7 +123,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
         number: s.seat.number,
         price: s.price,
       })) ?? [];
-  const isPast = Date.parse(event.startsAt) <= Date.now();
+  const isPast = isPastEvent(event.startsAt);
   return (
     <section id="seats" className="section seating-section">
       <div className="section-heading">
@@ -158,16 +183,26 @@ export function SeatSelection({ event }: { event: EventListing }) {
         />
       ) : (
         <div className="booking-layout">
-          <SeatMap
-            venue={event.venue}
-            seats={availability.data}
-            selectedSeatIds={selected}
-            othersSelecting={presence.othersSelecting}
-            ownedSeatIds={ownedSeatIds}
-            onToggle={(id) => {
-              if (!reserve.isPending) toggleSeat(event.id, id);
-            }}
-          />
+          <div className="seat-map-column">
+            <GroupFinder
+              venue={event.venue}
+              seats={availability.data}
+              selectedSeatIds={selected}
+              othersSelecting={presence.othersSelecting}
+              disabled={reserve.isPending}
+              onPick={(ids) => replaceSelection(event.id, ids)}
+            />
+            <SeatMap
+              venue={event.venue}
+              seats={availability.data}
+              selectedSeatIds={selected}
+              othersSelecting={presence.othersSelecting}
+              ownedSeatIds={ownedSeatIds}
+              onToggle={(id) => {
+                if (!reserve.isPending) toggleSeat(event.id, id);
+              }}
+            />
+          </div>
           <aside className="booking-summary">
             <p className="eyebrow">YOUR NIGHT, YOUR SEATS</p>
             <h3>
@@ -190,7 +225,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
                 seats={availability.data}
                 lostSeatIds={lost}
                 keptSeatIds={selected}
-                onAccept={(ids) => addSeats(event.id, ids)}
+                onReview={() => setRegroupOpen(true)}
                 onDismiss={dismissLost}
               />
             )}
@@ -225,13 +260,9 @@ export function SeatSelection({ event }: { event: EventListing }) {
                   event.status !== "PUBLISHED"
                 }
                 onClick={() => {
-                  if (signedOut) {
-                    setSignInOpen(true);
-                    return;
-                  }
-                  void exclusive(() =>
-                    reserve.mutateAsync().catch(() => undefined),
-                  );
+                  // Part of the group was taken: ask before holding fewer.
+                  if (!signedOut && lost.length) setRegroupOpen(true);
+                  else hold(selected);
                 }}
               >
                 {reserve.isPending
@@ -259,6 +290,24 @@ export function SeatSelection({ event }: { event: EventListing }) {
           </aside>
         </div>
       )}
+      {availability.data && (
+        <GroupSeatingDialog
+          open={regroupOpen && lost.length > 0}
+          onOpenChange={setRegroupOpen}
+          venue={event.venue}
+          seats={availability.data}
+          lostSeatIds={lost}
+          keptSeatIds={selected}
+          othersSelecting={presence.othersSelecting}
+          holding={reserve.isPending}
+          onHold={(ids, choice) => {
+            if (choice === "fewer") dismissLost();
+            else replaceSelection(event.id, ids);
+            setRegroupOpen(false);
+            hold(ids);
+          }}
+        />
+      )}
       <SignInToReserveDialog
         open={signInOpen}
         onOpenChange={setSignInOpen}
@@ -280,6 +329,7 @@ export function SeatSelection({ event }: { event: EventListing }) {
     </section>
   );
 }
+const isPastEvent = (startsAt: string) => Date.parse(startsAt) <= Date.now();
 function AdmittedBanner({ until }: { until: string }) {
   const clock = useReservationClock(until);
   if (clock.expired) return null;
